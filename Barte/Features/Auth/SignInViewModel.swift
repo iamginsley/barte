@@ -2,19 +2,20 @@ import AuthenticationServices
 import CryptoKit
 import Foundation
 import Observation
+import Supabase
 
-/// Sign in with Apple, exchanged for an Nhost session via the ID token.
+/// Sign in with Apple, exchanged for a Supabase session via the ID token.
 @MainActor
 @Observable
 final class SignInViewModel {
     private(set) var isWorking = false
     var errorMessage: String?
 
-    private let session: NhostSession?
+    private let client: SupabaseClient?
     private var currentNonce: String?
 
-    init(session: NhostSession?) {
-        self.session = session
+    init(client: SupabaseClient?) {
+        self.client = client
     }
 
     /// Called by SignInWithAppleButton before the Apple sheet opens.
@@ -32,7 +33,7 @@ final class SignInViewModel {
         case .failure:
             errorMessage = String(localized: "Die Anmeldung mit Apple hat nicht geklappt. Versuch es noch einmal.")
         case .success(let authorization):
-            guard let session,
+            guard let client,
                   let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let tokenData = credential.identityToken,
                   let idToken = String(data: tokenData, encoding: .utf8),
@@ -40,14 +41,15 @@ final class SignInViewModel {
                 errorMessage = String(localized: "Die Anmeldung mit Apple hat nicht geklappt. Versuch es noch einmal.")
                 return
             }
+            // Apple shares the name only on the very first sign-in; keep it before anything can go wrong,
+            // so signing in finds it for the account name.
+            if let givenName = credential.fullName?.givenName, !givenName.isEmpty, Preferences.myName.isEmpty {
+                Preferences.myName = givenName
+            }
             isWorking = true
             defer { isWorking = false }
             do {
-                try await session.signIn(appleIDToken: idToken, nonce: nonce)
-                // Apple shares the name only on the very first sign-in; keep it to prefill new groups and joining.
-                if let givenName = credential.fullName?.givenName, !givenName.isEmpty, Preferences.myName.isEmpty {
-                    Preferences.myName = givenName
-                }
+                try await client.auth.signInWithIdToken(credentials: .init(provider: .apple, idToken: idToken, nonce: nonce))
                 errorMessage = nil
             } catch {
                 errorMessage = (error as? URLError) != nil

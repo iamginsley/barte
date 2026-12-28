@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Supabase
 
 /// An error with a message ready for an alert.
 struct UserFacingError: Error {
@@ -43,26 +44,26 @@ final class AppModel {
     var visibleChatGroupID: UUID?
 
     let isDemo: Bool
-    /// Nil in the demo.
-    let api: NhostAPI?
+    /// Nil in the demo, and in builds without Config.xcconfig.
+    let client: SupabaseClient?
     let repository: GroupRepository?
 
     private var authTask: Task<Void, Never>?
     private var changesTask: Task<Void, Never>?
     private var reloadTask: Task<Void, Never>?
 
-    init(api: NhostAPI = Backend.api) {
+    init(client: SupabaseClient? = Backend.client) {
         if DemoData.isEnabled {
             Preferences.useDemoDefaults()
             Preferences.myName = "Dominik"
             self.myName = "Dominik"
-            self.api = nil
+            self.client = nil
             self.repository = DemoGroupRepository()
             self.isDemo = true
             return
         }
-        self.api = api
-        self.repository = NhostGroupRepository(api: api)
+        self.client = client
+        self.repository = client.map(SupabaseGroupRepository.init)
         self.isDemo = false
     }
 
@@ -77,19 +78,29 @@ final class AppModel {
             }
             return
         }
-        guard let api, authTask == nil else { return }
+        guard let client else {
+            phase = .signedOut
+            return
+        }
+        guard authTask == nil else { return }
         authTask = Task { [weak self] in
-            for await event in api.session.events {
+            for await (event, session) in client.auth.authStateChanges {
                 guard let self else { return }
                 switch event {
-                case .signedIn(let id):
-                    if self.userID != id { self.signedIn(as: id) }
-                case .signedOut:
+                case .initialSession, .signedIn, .tokenRefreshed, .userUpdated:
+                    if let id = session?.user.id {
+                        if self.userID != id { self.signedIn(as: id) }
+                    } else if self.phase != .signedOut {
+                        self.signedOut()
+                    }
+                case .signedOut, .userDeleted:
+                    // Also when the server no longer accepts the stored session.
                     if self.phase != .signedOut { self.signedOut() }
+                default:
+                    break
                 }
             }
         }
-        Task { await api.session.restore() }
     }
 
     /// Used by the demo sign-in button.
@@ -104,7 +115,7 @@ final class AppModel {
         Task { await syncMyName() }
         if !isDemo {
             Task {
-                await PushToken.register(api: api)
+                await PushToken.register(client: client)
                 await Notifications.registerForPushIfAllowed()
             }
         }
@@ -241,7 +252,6 @@ final class AppModel {
     /// "Antworten" in a chat notification; may run while the app is in the background.
     func sendReply(_ text: String, to groupID: UUID) async {
         guard let body = ChatMessage.cleaned(text), let repository else { return }
-        if let api, await api.session.userID == nil { await api.session.restore() }
         try? await repository.sendMessage(UUID(), body: body, expenseID: nil, in: groupID)
     }
 
@@ -252,8 +262,9 @@ final class AppModel {
             signedOut()
             return
         }
-        await PushToken.unregister(api: api)
-        await api?.session.signOut()
+        await PushToken.unregister(client: client)
+        // Only this phone; other devices stay signed in.
+        try? await client?.auth.signOut(scope: .local)
     }
 
     /// Confirms with Apple first; cancelling there throws AppleReauthentication.Failure.canceled.

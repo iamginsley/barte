@@ -6,14 +6,14 @@ title: Privacy Policy – Barte
 
 [Deutsche Version](datenschutz)
 
-Last updated: November 8, 2026
+Last updated: 28 December 2026
 
 Barte is a free iOS app for sharing expenses with friends. This policy describes which data that involves.
 
 ## In short
 
 - You sign in with **“Sign in with Apple”**. Barte never gets a password.
-- Your groups are stored on a server run by **Nhost in the EU (Frankfurt)**, so everyone in a group sees the same expenses.
+- Your groups are stored on a server run by **Supabase in the EU (Frankfurt)**, so everyone in a group sees the same expenses.
 - **No ads, no tracking, no analytics.** Data is not sold and not shared with third parties.
 - You can delete your account in the app at any time.
 
@@ -41,7 +41,7 @@ Access is checked on the server.
 
 ## Processors
 
-- **Nhost AB** (Sweden) runs the database, sign-in and server functions, hosted in Frankfurt (EU, AWS eu-central-1). [Nhost privacy policy](https://nhost.io/legal/privacy-policy)
+- **Supabase, Inc.** (USA) runs the database, sign-in and server functions. The data is stored in Frankfurt (EU, AWS eu-central-1). Because Supabase is based in the USA, the EU standard contractual clauses apply to any access from there. [Supabase privacy policy](https://supabase.com/privacy)
 - **Apple** provides “Sign in with Apple” and delivers notifications (Apple Push Notification service). [Apple privacy policy](https://www.apple.com/legal/privacy/)
 
 The legal basis is the performance of the user agreement (Art. 6(1)(b) GDPR): without this data, Barte can't share expenses between you. Payment details and notifications are optional and based on your consent (Art. 6(1)(a) GDPR). You delete payment details by clearing the fields; you turn off notifications in iOS Settings.

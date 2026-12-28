@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Applies the Nhost migrations to a throwaway local Postgres database and runs the SQL tests.
-# Requires PostgreSQL (brew install postgresql@17). No Docker or Nhost account needed.
+# Applies all migrations to a throwaway local Postgres database and runs the SQL tests.
+# Requires PostgreSQL (brew install postgresql@17). No Docker or Supabase account needed.
 set -euo pipefail
 # Postgres on macOS refuses to start with some locale setups ("multithreaded during startup").
 export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 
 ROOT=${0:A:h:h}
-TESTS="$ROOT/nhost/tests"
+TESTS="$ROOT/supabase/tests"
 PG_BIN=${PG_BIN:-$(brew --prefix postgresql@17 2>/dev/null)/bin}
 DATA=$(mktemp -d)
 # Unix socket paths are limited to ~100 characters, so keep the socket in a short directory.
@@ -23,9 +23,10 @@ trap cleanup EXIT
 PSQL=("$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X)
 
 "${PSQL[@]}" -f "$TESTS/_stub.sql"
-for migration in "$ROOT"/nhost/migrations/default/*/up.sql(N); do
-  echo "→ ${migration:h:t}"
-  "${PSQL[@]}" -f "$migration"
+for migration in "$ROOT"/supabase/migrations/*.sql(N); do
+  echo "→ ${migration:t}"
+  # pg_net only exists on Supabase; the stub records its requests instead.
+  sed "/^create extension if not exists pg_net;/d" "$migration" | "${PSQL[@]}" -f -
 done
 for test in "$TESTS"/*_test.sql(N); do
   echo "✓ ${test:t}"

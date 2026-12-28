@@ -1,18 +1,37 @@
 import Foundation
+import Supabase
 
-/// The Nhost project (Frankfurt). Subdomain and region are public: every request names them anyway.
+/// The Supabase project this build talks to. Address and publishable key come from Config.xcconfig
+/// through the Info.plist, so moving to another project or an own server needs no code change.
 enum Backend {
-    static let subdomain = "uenqaayyhyrekjhojdwn"
-    static let region = "eu-central-1"
+    /// Nil when Config.xcconfig is missing (tests, a fresh checkout). The demo works without it.
+    static let client = makeClient(
+        host: Bundle.main.object(forInfoDictionaryKey: "SupabaseHost") as? String,
+        key: Bundle.main.object(forInfoDictionaryKey: "SupabaseAnonKey") as? String
+    )
 
-    /// `https://<subdomain>.<service>.<region>.nhost.run/v1/<path>`
-    static func url(_ service: String, _ path: String = "") -> URL {
-        let base = URL(string: "https://\(subdomain).\(service).\(region).nhost.run/v1")!
-        return path.isEmpty ? base : base.appending(path: path)
+    static func makeClient(host: String?, key: String?) -> SupabaseClient? {
+        guard let host = configured(host), let key = configured(key), let url = URL(string: "https://\(host)") else { return nil }
+        return SupabaseClient(
+            supabaseURL: url,
+            supabaseKey: key,
+            options: SupabaseClientOptions(
+                db: .init(decoder: Wire.decoder),
+                auth: .init(
+                    storage: KeychainLocalStorage(service: "com.iamginsley.barte.session"),
+                    // A stored session counts as signed in, also offline; it is renewed when needed.
+                    emitLocalSessionAsInitialSession: true
+                )
+            )
+        )
     }
 
-    static let session = NhostSession()
-    static let api = NhostAPI(session: session)
+    /// Unresolved build settings and the placeholders of the example file count as missing.
+    static func configured(_ value: String?) -> String? {
+        guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty, !value.contains("$("), !value.hasPrefix("your-") else { return nil }
+        return value
+    }
 }
 
 /// Errors with a message for the UI, in the device language. Server errors carry the hint the SQL functions raise.
@@ -58,6 +77,8 @@ enum BarteError: LocalizedError, Equatable {
     static func from(_ error: Error) -> BarteError {
         if let error = error as? BarteError { return error }
         if error is URLError { return .offline }
+        if let error = error as? PostgrestError { return .server(hint: error.hint) }
+        if let error = error as? AuthError, error == .sessionMissing { return .notSignedIn }
         return .server(hint: nil)
     }
 }

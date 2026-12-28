@@ -30,7 +30,6 @@ build/
 # Apple keys (Sign in with Apple, push) never belong in the repo
 *.p8
 
-# Nhost local state and secrets
-.nhost/
-.secrets
-node_modules/
+# Supabase local state
+supabase/.temp/
+supabase/.branches/

@@ -1,0 +1,14 @@
+# Settings for the Supabase CLI (supabase link, db push, functions deploy).
+# Auth and secrets are set in the dashboard, see README.
+project_id = "barte"
+
+[db]
+major_version = 17
+
+# Both functions check their caller themselves: notify the shared webhook secret, apple-revoke the
+# person's access token. The platform's check would reject the first and only knows the old API keys.
+[functions.notify]
+verify_jwt = false
+
+[functions.apple-revoke]
+verify_jwt = false

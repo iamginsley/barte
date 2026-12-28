@@ -19,6 +19,11 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
 
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: "2.55.0"
+
 targets:
   Barte:
     type: application
@@ -27,7 +32,18 @@ targets:
       - path: Barte
       - path: Shared
     dependencies:
+      - package: Supabase
+        product: Supabase
       - target: BarteWidgets
+    preBuildScripts:
+      - name: Check backend configuration
+        basedOnDependencyAnalysis: false
+        # Without Config.xcconfig nobody could sign in. Fine for tests and the demo, not for TestFlight.
+        script: |
+          if [ "$CONFIGURATION" = "Release" ] && { [ -z "$SUPABASE_HOST" ] || [ -z "$SUPABASE_ANON_KEY" ] || [ "${SUPABASE_HOST#your-}" != "$SUPABASE_HOST" ]; }; then
+            echo "error: SUPABASE_HOST and SUPABASE_ANON_KEY are missing. Copy Config.example.xcconfig to Config.xcconfig and fill them in."
+            exit 1
+          fi
     entitlements:
       path: Barte/Resources/Barte.entitlements
       properties:
@@ -53,6 +69,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        SupabaseHost: "$(SUPABASE_HOST)"
+        SupabaseAnonKey: "$(SUPABASE_ANON_KEY)"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iamginsley.barte

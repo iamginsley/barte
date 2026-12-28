@@ -5,7 +5,7 @@ Ausgaben mit Freund:innen teilen – einfach und kostenlos. Barte = **Bar** + **
 <img src="docs/icon/Default.png" width="96" alt="App-Icon: eine diagonal geteilte Karte">
 
 - SwiftUI, Swift 6 (strict concurrency), iOS 26+, MVVM mit `@Observable`, Projekt per XcodeGen
-- Backend **Nhost** (Frankfurt): Anmeldung mit Apple (iOS) bzw. Google (später Android), Postgres mit Hasura-Rechten, alle Schreibzugriffe über SQL-Funktionen, Live-Updates über GraphQL-Subscriptions. Kein SDK, die App spricht direkt mit Auth, GraphQL und Functions
+- Backend **Supabase** (Frankfurt): Anmeldung mit Apple (iOS) bzw. Google (später Android), Postgres mit Row Level Security, alle Schreibzugriffe über SQL-Funktionen, Live-Updates über Realtime, Mitteilungen über eine Edge Function
 - Einladen per Link oder Code; alle Eingeladenen tragen selbst Ausgaben ein, auf iPhone und später Android
 
 ## Funktionen
@@ -39,37 +39,50 @@ Die Tests (`BarteTests/LedgerTests.swift`) vergleichen 300 Zufallsgruppen mit ei
 
 1. Xcode 26 oder neuer und [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 2. `xcodegen generate`, dann `Barte.xcodeproj` öffnen. Signiert wird mit dem Team `2567P974L9` (`Configs/Project.xcconfig`).
+3. `cp Config.example.xcconfig Config.xcconfig` und Adresse und Key des Supabase-Projekts eintragen (git-ignoriert). Ohne die Datei laufen Tests und Demo-Modus, Release-Builds brechen mit einer Meldung ab.
 
-Subdomain und Region des Nhost-Projekts stehen in `Barte/Core/Services/Backend.swift` (öffentlich, kein Secret). Der Demo-Modus funktioniert ohne Server.
+### Supabase einrichten
 
-### Nhost einrichten
+Region **Frankfurt (eu-central-1)**, so steht es in der Datenschutzerklärung. Alles Serverseitige liegt unter `supabase/`:
 
-Projekt `Barte` (Subdomain `uenqaayyhyrekjhojdwn`, Region **Frankfurt, eu-central-1**, so steht es in der Datenschutzerklärung). Alles Serverseitige liegt im Repo und wird per Git ausgerollt:
+- `migrations/`: Tabellen, Regeln und Verlauf, SQL-Funktionen, Zugriffsrechte (RLS), Mitteilungen
+- `functions/`: `apple-revoke` (Konto löschen) und `notify` (Mitteilungen, wird nur von der Datenbank aufgerufen)
 
-- `nhost/nhost.toml`: Konfiguration (Apple-Anmeldung, Umgebungsvariablen der Functions)
-- `nhost/migrations/`: Tabellen und SQL-Funktionen, `nhost/metadata/`: Hasura-Rechte (Rolle `user`) und die Funktionen als Mutations
-- `functions/`: `apple-revoke` (Konto löschen) sowie `events/group-event`, `events/chat-message` und `events/reminder` (Mitteilungen, werden nur von Hasura aufgerufen)
+1. Projekt auf [supabase.com](https://supabase.com) anlegen, dann mit der [Supabase CLI](https://supabase.com/docs/guides/cli):
+   ```sh
+   supabase login
+   supabase link --project-ref <project-ref>
+   supabase db push
+   supabase functions deploy
+   ```
+2. **Authentication › Sign In / Providers › Apple** aktivieren und bei *Client IDs* `com.iamginsley.barte` eintragen. Für die Anmeldung in der App braucht es kein Secret.
+3. **Secrets der Functions.** Im Developer Portal einen Key mit „Sign in with Apple“ **und** „Apple Push Notifications service“ erstellen (`AuthKey_XXXX.p8`, nie ins Repo). Das Webhook-Secret ist ein selbst gewählter langer Zufallswert, z. B. aus `openssl rand -hex 32`:
+   ```sh
+   supabase secrets set APPLE_TEAM_ID=2567P974L9 APPLE_CLIENT_ID=com.iamginsley.barte APPLE_KEY_ID=<Key-ID>
+   supabase secrets set APPLE_PRIVATE_KEY="$(cat ~/Downloads/AuthKey_XXXXXXXXXX.p8)"
+   supabase secrets set BARTE_WEBHOOK_SECRET=<Zufallswert>
+   ```
+   Für einen eigenen APNs-Key zusätzlich `APNS_KEY_ID` und `APNS_PRIVATE_KEY`; sonst wird der Apple-Key genutzt. Debug-Builds registrieren sich für die Sandbox, TestFlight und App Store für Production.
+4. **Mitteilungen einschalten.** Die Datenbank braucht Adresse und Secret der Function, im SQL Editor (landet verschlüsselt im Vault). Ohne diese Einträge werden keine Mitteilungen verschickt, alles andere funktioniert:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify', 'barte_notify_url');
+   select vault.create_secret('<derselbe Zufallswert>', 'barte_webhook_secret');
+   ```
+5. **Prüfen** mit `scripts/test-supabase-api.ts` (Aufruf steht im Skript): legt drei Test-Personen an, prüft Rechte, Fehlermeldungen, Datenformat und Live-Updates gegen das echte Projekt und räumt danach auf. Danach den Provider *Email* deaktivieren, die App nutzt nur Apple.
 
-1. **Secrets** im Nhost-Dashboard unter *Settings → Secrets* anlegen (nie ins Repo). Im Developer Portal einen Key mit „Sign in with Apple“ **und** „Apple Push Notifications service“ erstellen (`AuthKey_XXXX.p8`):
-   - `APPLE_KEY_ID`: die Key ID
-   - `APPLE_PRIVATE_KEY`: der Inhalt der `.p8`-Datei
+**Eigener Server statt Supabase Cloud:** Supabase lässt sich selbst betreiben. Migrationen, Functions und App bleiben gleich, nur Adresse und Key in `Config.xcconfig`, die Secrets und der Vault-Eintrag ändern sich (und die Datenschutzerklärung).
 
-   Für einen eigenen APNs-Key zusätzlich `APNS_KEY_ID` und `APNS_PRIVATE_KEY` als Umgebungsvariablen eintragen; sonst wird der Apple-Key genutzt. Debug-Builds registrieren sich für die Sandbox, TestFlight und App Store für Production.
-2. **GitHub verbinden:** *Deployments → Settings → Connect to GitHub*, Repo `iamginsley/barte`, Base Directory `/`, Branch `main`. Jeder Merge nach `main` spielt Konfiguration, Migrationen, Metadaten und Functions ein.
-3. **Prüfen** nach dem ersten Deployment: `NHOST_ADMIN_SECRET=… node scripts/test-nhost-api.mjs` legt drei Test-Personen an, prüft Rechte, Fehlermeldungen und Datenformat gegen das echte Projekt und räumt danach auf.
-4. **Google (für Android, später):** in `nhost.toml` unter `auth.method.oauth.google` aktivieren. Das Datenmodell ist dafür schon fertig, die iOS-App bietet nur Apple an.
+**Gratis-Tarif:** Supabase pausiert Gratis-Projekte nach einer Woche ohne Zugriffe. Für den Store-Start ist der Pro-Tarif sinnvoll.
 
 Einladungslinks zeigen auf `docs/join/` (GitHub Pages). Die Seite zeigt den Code und öffnet die App über `barte://join/<code>`.
-
-**Gratis-Tarif:** Nhost pausiert Gratis-Projekte nach einer Woche ohne Zugriffe. Die Daten bleiben erhalten, das Projekt muss dann im Dashboard wieder gestartet werden. Für den Store-Start ist der Pro-Tarif sinnvoll.
 
 ### Tests
 
 ```sh
 xcodebuild test -project Barte.xcodeproj -scheme Barte -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ./scripts/test-migrations.sh                         # SQL: Migrationen + Funktions-Tests auf lokalem Postgres (brew install postgresql@17)
-(cd functions && npm install && npm test)            # Nhost Functions apple-revoke, events/group-event, events/chat-message und events/reminder (vitest)
-NHOST_ADMIN_SECRET=… node scripts/test-nhost-api.mjs # Hasura-Rechte gegen das echte Projekt
+deno test --no-lock --allow-net=registry.npmjs.org,jsr.io --allow-env supabase/functions   # Edge Functions apple-revoke und notify
+# scripts/test-supabase-api.ts prüft das echte Projekt, siehe „Supabase einrichten“
 ```
 
 ### Demo-Modus (nur Debug)
@@ -92,8 +105,8 @@ Barte/
   App/            App-Einstieg, AppModel (Anmeldung, Gruppen, Live-Updates), RootView
   Core/
     Models/       Money, Ledger (Split, Balances, Settlement), SplitGroup, PaymentDetails, ExpenseIcon, Invite, LocalDay
-    Repositories/ GroupRepository (Nhost)
-    Services/     Backend, NhostSession (Anmeldung), NhostAPI (GraphQL, Functions, Subscriptions), AppleReauthentication, Notifications (Push), WidgetSync, Preferences
+    Repositories/ GroupRepository (Supabase)
+    Services/     Backend (Client und Fehlertexte), Wire (JSON-Format), LiveUpdates (Realtime), AppleReauthentication, Notifications (Push), WidgetSync, Preferences
     Demo/         DemoData, DemoGroupRepository
   Design/         Theme, GroupCard (Signature), BarteLogo, MemberAvatar
   Features/       Auth, Groups, GroupDetail (inkl. Einladen), Join, Expense, SettleUp, Payment, About
@@ -101,8 +114,7 @@ Barte/
 BarteWidgets/     Widget „Saldo“ (klein, mittel, Sperrbildschirm), liest den Snapshot aus der App Group
 Shared/           Widget-Snapshot und barte://-Links, in App und Widget
 BarteTests/       Swift-Testing-Suites für Geld, Aufteilung, Salden, Vereinfachen, Einladungen, Tage
-nhost/            Konfiguration, Migrationen, Hasura-Metadaten, SQL-Tests
-functions/        Nhost Functions apple-revoke, events/group-event, events/chat-message und events/reminder mit Tests
+supabase/         Migrationen, SQL-Tests, Edge Functions apple-revoke und notify mit Tests
 scripts/          SQL-Tests auf lokalem Postgres, API-Prüfung gegen das echte Projekt
 docs/             Datenschutz (Deutsch, Englisch) und Einladungsseite (GitHub Pages), App-Store-Texte, Icon-Vorschau
 ```
@@ -122,7 +134,7 @@ Deutsch ist Entwicklungssprache und Standard, Englisch kommt, wenn das iPhone au
 - Texte liegen in String Catalogs: `Barte/Resources/Localizable.xcstrings`, `Barte/Resources/Demo.xcstrings` (Beispieldaten) und `BarteWidgets/Localizable.xcstrings`. Literale in `Text`, `Button`, `Label` usw. landen beim Bauen automatisch darin, im Code zusammengesetzte Texte brauchen `String(localized:)`. Zahlen mit Plural-Varianten („1 neue Nachricht“ / „3 neue Nachrichten“)
 - Englisch steht in `scripts/translations_en.py`: neue Schlüssel dort ergänzen und `python3 scripts/translations_en.py` laufen lassen. Der Test „English“ schlägt fehl, solange ein Schlüssel kein Englisch hat
 - Beträge und Daten folgen Sprache und Region des iPhones („12,50 €“, „€12.50“)
-- Mitteilungen schreibt der Server: Die App schickt mit dem Push-Token ihre Sprache und die Region (`device_tokens.language`, z. B. `en-GB`), `functions/_lib/messages.ts` formuliert pro Gerät auf Deutsch oder Englisch
+- Mitteilungen schreibt der Server: Die App schickt mit dem Push-Token ihre Sprache und die Region (`device_tokens.language`, z. B. `en-GB`), `supabase/functions/notify/messages.ts` formuliert pro Gerät auf Deutsch oder Englisch
 - Das Wortspiel „Bar oder mit Karte?“ gibt es nur auf Deutsch; Englisch sagt „Cash or card? Barte does the math.“
 - Die Swift-Tests laufen auf Deutsch (Testsprache im Schema); Datenschutz auf Englisch unter `docs/privacy.md`, die Einladungsseite folgt der Browsersprache
 
@@ -130,13 +142,16 @@ Deutsch ist Entwicklungssprache und Standard, Englisch kommt, wenn das iPhone au
 
 - `profiles`: der Kontoname. `create_group`, `join_group`, `set_my_name` und `sync_my_name` (nach jeder Anmeldung) halten alle verknüpften `members` auf diesem Namen; `rename_member` lehnt verknüpfte Personen ab
 - `groups`, `members` (Name, optional verknüpft mit einem Konto über `user_id`), `expenses` (Betrag in Cent, `spent_on` als Wandzeit-Tag des eintragenden iPhones, `participant_ids`, `split_kind` und `split_values` in derselben Reihenfolge wie die Beteiligten)
-- `payment_details` (PayPal.me, IBAN, Kontoinhaber:in) sieht nur, wer mit der Person in einer Gruppe ist; `device_tokens` (mit Sprache für die Mitteilungen) lesen nur die Functions `events/group-event` und `events/chat-message`
-- `group_events`: der Verlauf. Trigger auf `expenses`, `groups` und `members` schreiben jede Änderung mit Vorher/Nachher, Person und Zeit in dieselbe Transaktion; ein weiterer Trigger verbietet Ändern und Löschen (außer zusammen mit der Gruppe). Jeder neue Eintrag löst über einen Hasura-Event-Trigger (`NHOST_WEBHOOK_SECRET`) `events/group-event` aus, das die Mitteilungen verschickt. So kann keine App eine Änderung durchführen, ohne dass die anderen davon erfahren
-- `reminders`: Erinnerungen aus „Ausgleichen“. Geschrieben nur über `remind` (nur wer Geld bekommt, an wen schuldet, höchstens bis zum offenen Betrag, einmal in 20 Stunden pro Person; Einträge älter als 7 Tage werden dabei gelöscht). Keine Leserechte; jeder neue Eintrag löst `events/reminder` aus, das nur die erinnerte Person benachrichtigt, mit Link auf „Ausgleichen“
-- `chat_messages` und `chat_states`: der Chat. Geschrieben wird nur über `send_message` (Id von der App, damit ein Wiederholen nichts doppelt), `delete_message` (nur eigene, hinterlässt einen Platzhalter), `mark_chat_read` und `set_chat_muted`. `groups.unread_messages` ist ein berechnetes Feld mit der Hasura-Session. Jede neue Nachricht löst `events/chat-message` aus, das alle anderen benachrichtigt, die den Chat nicht stumm geschaltet haben. Konto löschen löscht die eigenen Nachrichten
-- Lesen nur über die Hasura-Rechte der Rolle `user` (eigene Gruppen, deren Personen und Ausgaben), Schreiben nur über SQL-Funktionen wie `create_group`, `join_group`, `save_expense`, `delete_my_account`. Hasura reicht die Sitzung als `hasura_session` an die Funktionen weiter; Fehler kommen als SQLSTATE 22000 mit dem Hinweis (z. B. `not_member`) als Meldung in der App an
+- `payment_details` (PayPal.me, IBAN, Kontoinhaber:in) sieht nur, wer mit der Person in einer Gruppe ist; `device_tokens` (mit Sprache für die Mitteilungen) liest nur die Function `notify`
+- `group_events`: der Verlauf. Trigger auf `expenses`, `groups` und `members` schreiben jede Änderung mit Vorher/Nachher, Person und Zeit in dieselbe Transaktion; ein weiterer Trigger verbietet Ändern und Löschen (außer zusammen mit der Gruppe). Jeden neuen Eintrag übergibt die Datenbank über `pg_net` an die Edge Function `notify` (mit gemeinsamem Secret), die die Mitteilungen verschickt. So kann keine App eine Änderung durchführen, ohne dass die anderen davon erfahren
+- `reminders`: Erinnerungen aus „Ausgleichen“. Geschrieben nur über `remind` (nur wer Geld bekommt, an wen schuldet, höchstens bis zum offenen Betrag, einmal in 20 Stunden pro Person; Einträge älter als 7 Tage werden dabei gelöscht). Keine Leserechte; jeder neue Eintrag geht an `notify`, das nur die erinnerte Person benachrichtigt, mit Link auf „Ausgleichen“
+- `chat_messages` und `chat_states`: der Chat. Geschrieben wird nur über `send_message` (Id von der App, damit ein Wiederholen nichts doppelt), `delete_message` (nur eigene, hinterlässt einen Platzhalter), `mark_chat_read` und `set_chat_muted`. Den Zähler für Ungelesenes liefert `my_groups`. Jede neue Nachricht geht an `notify`, das alle anderen benachrichtigt, die den Chat nicht stumm geschaltet haben. Konto löschen löscht die eigenen Nachrichten
+- Lesen begrenzt Row Level Security (eigene Gruppen, deren Personen und Ausgaben), Schreiben geht nur über SQL-Funktionen wie `create_group`, `join_group`, `save_expense`, `delete_my_account`. Sie laufen mit Rechten des Besitzers und prüfen selbst, wer aufruft; Fehler kommen mit einem Hinweis (z. B. `not_member`) in der App an. Hilfsfunktionen liegen im Schema `private`, das nicht über die API erreichbar ist
+- `my_groups()` liefert alle Gruppen mit Personen und Ausgaben als ein JSON-Dokument. Tabellenabfragen schneidet Supabase nach 1000 Zeilen ab, und ein Saldo über nur einen Teil der Ausgaben wäre unbemerkt falsch
+- Live-Updates kommen aus `groups`, `group_events`, `chat_messages`, `chat_states` und `payment_details`; Änderungen an Ausgaben und Personen stehen immer auch in `group_events`
+- Neue Tabellen und Funktionen sind zunächst für niemanden erreichbar und brauchen in ihrer Migration RLS und ein `grant`; `supabase/tests/12_access_test.sql` prüft das
 - Gerechnet wird in der App (`Ledger.swift`), damit alle Geräte dasselbe Ergebnis zeigen. Eine Android-App muss `Split.equal` und `Split.weighted` genauso umsetzen: Cent-Reste zuerst an die zahlende Person, dann nach der UUID in Großbuchstaben sortiert (bei Anteilen zuerst nach dem größten Rest).
 
 ## Datenschutz
 
-Anmeldung mit Apple, Daten bei Nhost in Frankfurt, keine Werbung und kein Tracking. Eine Gruppe sehen nur ihre Mitglieder. Siehe [docs/datenschutz.md](docs/datenschutz.md).
+Anmeldung mit Apple, Daten bei Supabase in Frankfurt, keine Werbung und kein Tracking. Eine Gruppe sehen nur ihre Mitglieder. Siehe [docs/datenschutz.md](docs/datenschutz.md).

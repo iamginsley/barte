@@ -6,14 +6,14 @@ title: Datenschutzerklärung – Barte
 
 [English version](privacy)
 
-Stand: 8. November 2026
+Stand: 28. Dezember 2026
 
 Barte ist eine kostenlose iOS-App, mit der du Ausgaben mit Freund:innen teilst. Diese Erklärung beschreibt, welche Daten dabei anfallen.
 
 ## Kurz gesagt
 
 - Du meldest dich mit **„Mit Apple anmelden“** an. Barte bekommt kein Passwort.
-- Deine Gruppen liegen auf einem Server von **Nhost in der EU (Frankfurt)**, damit alle in einer Gruppe dieselben Ausgaben sehen.
+- Deine Gruppen liegen auf einem Server von **Supabase in der EU (Frankfurt)**, damit alle in einer Gruppe dieselben Ausgaben sehen.
 - **Keine Werbung, kein Tracking, keine Analyse.** Daten werden nicht verkauft und nicht an Dritte weitergegeben.
 - Du kannst dein Konto jederzeit in der App löschen.
 
@@ -41,7 +41,7 @@ Der Zugriff wird auf dem Server geprüft.
 
 ## Auftragsverarbeiter
 
-- **Nhost AB** (Schweden) betreibt Datenbank, Anmeldung und Server-Funktionen, Serverstandort Frankfurt (EU, AWS eu-central-1). [Datenschutz bei Nhost](https://nhost.io/legal/privacy-policy)
+- **Supabase, Inc.** (USA) betreibt Datenbank, Anmeldung und Server-Funktionen. Die Daten liegen in Frankfurt (EU, AWS eu-central-1). Weil Supabase seinen Sitz in den USA hat, gelten für einen möglichen Zugriff von dort die EU-Standardvertragsklauseln. [Datenschutz bei Supabase](https://supabase.com/privacy)
 - **Apple** stellt „Mit Apple anmelden“ bereit und stellt Mitteilungen zu (Apple Push Notification Service). [Datenschutzrichtlinie von Apple](https://www.apple.com/de/legal/privacy/)
 
 Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO): Ohne diese Daten kann Barte Ausgaben nicht zwischen euch teilen. Zahlungsdaten und Mitteilungen sind freiwillig und beruhen auf deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Zahlungsdaten löschst du, indem du die Felder leerst; Mitteilungen schaltest du in den iOS-Einstellungen ab.

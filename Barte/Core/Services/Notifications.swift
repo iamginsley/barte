@@ -1,3 +1,4 @@
+import Supabase
 import UIKit
 import UserNotifications
 
@@ -49,21 +50,21 @@ enum PushToken {
         return "\(language)-\(region)"
     }
 
-    static func update(_ data: Data, api: NhostAPI?) async {
+    static func update(_ data: Data, client: SupabaseClient?) async {
         current = data.map { String(format: "%02x", $0) }.joined()
-        await register(api: api)
+        await register(client: client)
     }
 
-    static func register(api: NhostAPI?) async {
-        guard let api, let current, await api.session.userID != nil else { return }
-        _ = try? await api.call("register_device", [
+    static func register(client: SupabaseClient?) async {
+        guard let client, let current, client.auth.currentUser != nil else { return }
+        _ = try? await client.rpc("register_device", params: [
             "p_token": .string(current), "p_environment": .string(environment), "p_language": .string(language),
-        ])
+        ] as [String: AnyJSON]).execute()
     }
 
     /// Before signing out, so the next person on this phone doesn't get the previous one's notifications.
-    static func unregister(api: NhostAPI?) async {
-        guard let api, let current else { return }
-        _ = try? await api.call("unregister_device", ["p_token": .string(current)])
+    static func unregister(client: SupabaseClient?) async {
+        guard let client, let current else { return }
+        _ = try? await client.rpc("unregister_device", params: ["p_token": AnyJSON.string(current)]).execute()
     }
 }

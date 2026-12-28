@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    /// Chat pushes (category set by the chat-message function) can be answered right from the banner.
+    /// Chat pushes (category set by the notify function) can be answered right from the banner.
     nonisolated static let replyAction = "REPLY"
     static let chatCategory = UNNotificationCategory(
         identifier: "CHAT_MESSAGE",
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     )
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        Task { await PushToken.update(deviceToken, api: model.api) }
+        Task { await PushToken.update(deviceToken, client: model.client) }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

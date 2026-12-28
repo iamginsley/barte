@@ -98,7 +98,8 @@ Der Push-Token des Geräts wird nur für Mitteilungen gespeichert und ist keine 
 
 - [x] App in App Store Connect angelegt (Name, Bundle-ID, SKU)
 - [ ] Build-Nummer in `project.yml` hochzählen, `xcodegen generate`
-- [ ] Nhost: Secrets `APPLE_KEY_ID` und `APPLE_PRIVATE_KEY` gesetzt, GitHub verbunden, erstes Deployment grün, `scripts/test-nhost-api.mjs` bestanden (siehe README)
+- [ ] Supabase: Projekt in Frankfurt, Migrationen und Functions eingespielt, Apple-Provider aktiv, Secrets und Vault-Einträge gesetzt, `scripts/test-supabase-api.ts` bestanden, Provider *Email* aus (siehe README)
+- [ ] Auftragsverarbeitungsvertrag mit Supabase abgeschlossen (Dashboard, *Legal Documents*)
 - [ ] Mitteilungen mit zwei iPhones getestet (Ausgabe eintragen, Ausgleich verbuchen, Tipp öffnet die Gruppe)
 - [ ] Chat mit zwei iPhones getestet (Nachricht, Antworten aus der Mitteilung, Stummschalten, Zähler auf der Karte)
 - [ ] Datenschutz-Etikett „E-Mails oder Textnachrichten“ in App Store Connect ergänzt
