@@ -20,6 +20,7 @@ import com.iamginsley.barte.core.model.PaymentDetails
 import com.iamginsley.barte.core.model.Reminder
 import com.iamginsley.barte.core.model.SplitGroup
 import com.iamginsley.barte.core.model.SplitMode
+import com.iamginsley.barte.core.model.authorship
 import com.iamginsley.barte.core.model.listed
 import com.iamginsley.barte.core.service.WidgetSnapshot
 import org.junit.Assert.assertEquals
@@ -61,7 +62,7 @@ class InviteAndLinkTest {
         assertEquals("SKI2 FUN7", InviteLink.spaced("SKI2FUN7"))
     }
 
-    /** The same links as in supabase/functions/notify/messages.ts. */
+    /** The same links as in functions/_lib/messages.ts. */
     @Test fun groupLinksRoundTrip() {
         val id = id()
         assertEquals("barte://group/$id/chat", BarteLink.chat(id))
@@ -221,7 +222,32 @@ class GroupEventTest {
             changed.details(),
         )
         val shares = snapshot().copy(splitKind = "shares", splitValues = listOf(2, 1))
-        assertEquals(listOf("Aufteilung: gleichmäßig → nach Anteilen"), event(Kind.ExpenseChanged, old = snapshot(), new = shares).details())
+        assertEquals(listOf("Aufteilung: gleichmäßig → nach Anteilen", "Ben: 2×", "Anna: 1×"), event(Kind.ExpenseChanged, old = snapshot(), new = shares).details())
+        assertEquals(listOf("Aufteilung: nach Anteilen → gleichmäßig"), event(Kind.ExpenseChanged, old = shares, new = snapshot()).details())
+    }
+
+    /** Nobody can quietly move money from one person to another within the same kind of split. */
+    @Test fun changedValuesNameThePerson() {
+        fun split(kind: String, vararg values: Long, people: List<UUID> = listOf(ben.id, anna.id)) =
+            snapshot(people = people).copy(splitKind = kind, splitValues = values.toList())
+        fun details(old: Snapshot, new: Snapshot) = event(Kind.ExpenseChanged, old = old, new = new).details()
+        assertEquals(listOf("Ben: 21,00 € → 10,00 €", "Anna: 21,00 € → 32,00 €"), details(split("exact", 2100, 2100), split("exact", 1000, 3200)))
+        assertEquals(listOf("Anna: 1× → 3×"), details(split("shares", 1, 1), split("shares", 1, 3)))
+        // Values belong to people, not to positions.
+        assertEquals(emptyList<String>(), details(split("shares", 2, 1), split("shares", 1, 2, people = listOf(anna.id, ben.id))))
+        assertEquals(
+            listOf("Für: Ben, Anna → Anna", "Anna: 21,00 € → 42,00 €", "Ben: 21,00 € → –"),
+            details(split("exact", 2100, 2100), split("exact", 4200, people = listOf(anna.id))),
+        )
+    }
+
+    @Test fun expensesNameWhoAddedAndLastChangedThem() {
+        fun at(day: Int, kind: Kind, by: UUID, name: String) =
+            event(kind, by, name).copy(createdAt = LocalDateTime.of(2026, 12, day, 19, 5).atZone(ZoneId.of("Europe/Vienna")).toInstant())
+        val history = listOf(at(24, Kind.ExpenseChanged, benUser, "Ben"), at(23, Kind.ExpenseChanged, me, "Dominik"), at(22, Kind.ExpenseAdded, me, "Dominik"))
+        assertEquals(listOf("Von dir eingetragen · 22. Dez. 2026, 19:05", "Zuletzt geändert von Ben · 24. Dez. 2026, 19:05"), history.authorship(me))
+        assertEquals(listOf("Eingetragen von Dominik · 22. Dez. 2026, 19:05"), history.takeLast(1).authorship(benUser))
+        assertEquals(emptyList<String>(), emptyList<GroupEvent>().authorship(me))
     }
 
     @Test fun everythingElse() {

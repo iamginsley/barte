@@ -104,9 +104,8 @@ class JoinViewModel(private val app: AppState, code: String?) : ViewModel() {
         }
 
     fun lookUp() {
-        val repository = app.repository
         val code = code
-        if (repository == null || code == null) {
+        if (code == null) {
             step = Step.EnterCode
             error = tr(R.string.not_a_code)
             return
@@ -115,7 +114,7 @@ class JoinViewModel(private val app: AppState, code: String?) : ViewModel() {
         error = null
         viewModelScope.launch {
             try {
-                show(repository.previewInvite(code))
+                show(app.repository.previewInvite(code))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

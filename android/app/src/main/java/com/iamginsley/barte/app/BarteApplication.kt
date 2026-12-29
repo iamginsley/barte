@@ -3,13 +3,16 @@ package com.iamginsley.barte.app
 import android.app.Application
 import android.content.Intent
 import com.iamginsley.barte.core.model.Texts
-import com.iamginsley.barte.core.repository.SupabaseGroupRepository
-import com.iamginsley.barte.core.service.Backend
+import com.iamginsley.barte.core.repository.NhostGroupRepository
+import com.iamginsley.barte.core.service.NhostAccountService
+import com.iamginsley.barte.core.service.NhostApi
+import com.iamginsley.barte.core.service.NhostSession
 import com.iamginsley.barte.core.service.Notifications
+import com.iamginsley.barte.core.service.OkHttp
 import com.iamginsley.barte.core.service.Preferences
+import com.iamginsley.barte.core.service.PreferencesSessionStore
 import com.iamginsley.barte.core.service.Push
 import com.iamginsley.barte.core.service.PushTokens
-import com.iamginsley.barte.core.service.SupabaseAccountService
 import com.iamginsley.barte.core.service.WidgetSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -33,13 +36,15 @@ class BarteApplication : Application() {
     }
 
     private fun create(): AppState {
-        val client = Backend.client
+        val http = OkHttp()
+        val session = NhostSession(http, PreferencesSessionStore(getSharedPreferences("session", MODE_PRIVATE)))
+        val api = NhostApi(http, session)
         return AppState(
-            repository = client?.let(::SupabaseGroupRepository),
-            account = client?.let(::SupabaseAccountService),
+            repository = NhostGroupRepository(api),
+            account = NhostAccountService(session),
             scope = scope,
             preferences = Preferences.of(this),
-            push = client?.let { PushTokens(it, this) },
+            push = PushTokens(api, this),
             showInWidget = { WidgetSync.write(this, it) },
         )
     }

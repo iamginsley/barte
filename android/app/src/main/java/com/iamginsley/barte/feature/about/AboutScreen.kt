@@ -144,7 +144,7 @@ fun AboutScreen(app: AppState, onBack: () -> Unit, onPaymentDetails: () -> Unit)
         ConfirmDialog(
             stringResource(R.string.delete_account_question),
             // Google needs nothing revoked, but an iPhone keeps listing Barte under the Apple Account.
-            if (app.usesApple) message + "\n\n" + stringResource(R.string.delete_account_apple) else message,
+            message + "\n\n" + stringResource(R.string.delete_account_apple),
             stringResource(R.string.delete_account), onDismiss = { confirmsDeletion = false },
         ) { model.deleteAccount(context) }
     }

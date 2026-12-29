@@ -37,8 +37,6 @@ class DemoAccountService(signedIn: Boolean) : AccountService {
     override suspend fun signOut(context: Context) {
         userId.value = null
     }
-
-    override fun usesApple() = false
 }
 
 /** In-memory repository with the server's rules: no server, changes live until the app quits. */

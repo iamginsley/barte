@@ -3,14 +3,15 @@ package com.iamginsley.barte
 import com.iamginsley.barte.core.model.InvitePreview
 import com.iamginsley.barte.core.model.InstantSerializer
 import com.iamginsley.barte.core.repository.EventRow
-import com.iamginsley.barte.core.repository.GroupDocument
+import com.iamginsley.barte.core.repository.GroupsAnswer
 import com.iamginsley.barte.core.repository.MessageRow
-import com.iamginsley.barte.core.repository.arguments
 import com.iamginsley.barte.core.service.Backend
 import com.iamginsley.barte.core.service.BarteException
 import com.iamginsley.barte.core.service.PushMessage
 import com.iamginsley.barte.core.service.PushTokens
+import com.iamginsley.barte.core.service.arguments
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,20 +23,22 @@ import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 
-/** What goes over the wire to Supabase and back. */
+/** What goes over the wire to Nhost and back. */
 class WireTest {
     @get:Rule val phone = Phone()
 
-    /** The API finds a function by its argument names, so "no IBAN" must arrive as null, not as a missing key. */
-    @Test fun argumentsEncodeNullsExplicitly() {
+    /** "No IBAN" must arrive as null, and arrays as Postgres literals, which is how Hasura takes them. */
+    @Test fun argumentsForTheSqlFunctions() {
         val id = UUID.fromString("AAAAAAAA-0000-0000-0000-000000000001")
-        val json = arguments("p_member_id" to null, "p_group_id" to id, "p_values" to listOf(2L, 1L), "p_ids" to listOf(id), "p_closed" to true, "p_names" to listOf("Al \"Bo\""))
+        val json = arguments("p_member_id" to null, "p_group_id" to id, "p_values" to listOf(2L, 1L), "p_ids" to listOf(id), "p_closed" to true, "p_names" to listOf("Al \"Bo\"", "C\\D"), "p_none" to emptyList<String>())
         assertEquals(JsonNull, json["p_member_id"])
-        assertEquals(
-            """{"p_member_id":null,"p_group_id":"aaaaaaaa-0000-0000-0000-000000000001","p_values":[2,1],""" +
-                """"p_ids":["aaaaaaaa-0000-0000-0000-000000000001"],"p_closed":true,"p_names":["Al \"Bo\""]}""",
-            json.toString(),
-        )
+        fun text(name: String) = json.getValue(name).jsonPrimitive.content
+        assertEquals("aaaaaaaa-0000-0000-0000-000000000001", text("p_group_id"))
+        assertEquals("{2,1}", text("p_values"))
+        assertEquals("""{"aaaaaaaa-0000-0000-0000-000000000001"}""", text("p_ids"))
+        assertEquals("""{"Al \"Bo\"","C\\D"}""", text("p_names"))
+        assertEquals("{}", text("p_none"))
+        assertEquals("true", json["p_closed"].toString())
     }
 
     @Test fun postgresTimestamps() {
@@ -45,28 +48,32 @@ class WireTest {
         assertEquals(Instant.parse("2026-11-07T16:31:06.5Z"), time("2026-11-07T16:31:06.5Z"))
     }
 
-    /** A real answer of `my_groups()`, the same as in BarteTests/WireTests.swift. */
-    @Test fun groupsDecodeFromTheServersDocument() {
-        val group = Backend.json.decodeFromString<List<GroupDocument>>(
-            """
-            [{"id": "a4a2e5b0-a911-49ee-94a7-66e395f01dac", "name": "Ski", "color": 0, "members": [
-               {"id": "a1d8b38b-ce02-4311-a777-8624116a346c", "name": "Ben", "user_id": null, "created_at": "2026-12-28T15:54:28.174698+01:00"},
-               {"id": "3d5932e1-a376-416c-a8fc-5a1b8dd56b7c", "name": "Anna", "user_id": "aaaaaaaa-0000-0000-0000-000000000991", "created_at": "2026-12-28T15:54:28.174261+01:00"}],
-              "currency": "EUR", "expenses": [{"id": "c7720917-d3ca-4c50-a832-ec373090f1ed", "title": "Pizza", "payer_id": "3d5932e1-a376-416c-a8fc-5a1b8dd56b7c",
-               "spent_on": "2026-11-08", "created_at": "2026-12-28T15:54:28.174896+01:00", "split_kind": "shares", "amount_cents": 3600, "split_values": [2, 1],
-               "is_settlement": false, "participant_ids": ["a1d8b38b-ce02-4311-a777-8624116a346c", "3d5932e1-a376-416c-a8fc-5a1b8dd56b7c"]}],
-              "closed_at": null, "chat_muted": true, "created_at": "2026-12-28T15:54:28.173561+01:00", "created_by": "aaaaaaaa-0000-0000-0000-000000000991",
-              "invite_code": "AMSCU9FY", "unread_messages": 0, "edited_expense_ids": ["c7720917-d3ca-4c50-a832-ec373090f1ed"]}]
-            """,
-        ).single().group()
-        assertEquals(listOf("Anna", "Ben"), group.members.map { it.name })
-        val expense = group.expenses.single()
-        assertEquals(LocalDate.of(2026, 11, 8), expense.date)
-        // The order of participants carries the shares: Ben counts twice.
-        assertEquals(mapOf(group.members[1].id to 2400L, group.members[0].id to 1200L), expense.shares)
-        assertEquals(listOf(2L, 1L), expense.splitValues)
-        assertEquals(setOf(expense.id), group.editedExpenseIds)
-        assertTrue(group.chatMuted && !group.isClosed)
+    /** Hasura returns arrays as JSON, older setups as the text literal; both must read the same. */
+    @Test fun groupsDecodeFromHasura() {
+        val (ben, anna) = listOf("a1d8b38b-ce02-4311-a777-8624116a346c", "3d5932e1-a376-416c-a8fc-5a1b8dd56b7c")
+        for ((ids, values) in listOf("""["$ben","$anna"]""" to "[2,1]", "\"{$ben,$anna}\"" to "\"{2,1}\"")) {
+            val group = Backend.json.decodeFromString<GroupsAnswer>(
+                """
+                {"groups": [{"id": "a4a2e5b0-a911-49ee-94a7-66e395f01dac", "name": "Ski", "color": 0, "currency": "EUR", "invite_code": "AMSCU9FY",
+                  "created_at": "2026-12-28T15:54:28.173561+01:00", "closed_at": null, "unread_messages": 3, "chat_states": [{"muted": true}],
+                  "events": [{"subject_id": "c7720917-d3ca-4c50-a832-ec373090f1ed"}],
+                  "members": [
+                    {"id": "$ben", "name": "Ben", "user_id": null, "created_at": "2026-12-28T15:54:28.174698+01:00"},
+                    {"id": "$anna", "name": "Anna", "user_id": "aaaaaaaa-0000-0000-0000-000000000991", "created_at": "2026-12-28T15:54:28.174261+01:00"}],
+                  "expenses": [{"id": "c7720917-d3ca-4c50-a832-ec373090f1ed", "title": "Pizza", "payer_id": "$anna", "spent_on": "2026-11-08",
+                    "created_at": "2026-12-28T15:54:28.174896+01:00", "split_kind": "shares", "amount_cents": 3600, "split_values": $values,
+                    "is_settlement": false, "participant_ids": $ids}]}]}
+                """,
+            ).groups.single().group()
+            assertEquals(listOf("Anna", "Ben"), group.members.map { it.name })
+            val expense = group.expenses.single()
+            assertEquals(LocalDate.of(2026, 11, 8), expense.date)
+            // The order of participants carries the shares: Ben counts twice.
+            assertEquals(mapOf(group.members[1].id to 2400L, group.members[0].id to 1200L), expense.shares)
+            assertEquals(listOf(2L, 1L), expense.splitValues)
+            assertEquals(setOf(expense.id), group.editedExpenseIds)
+            assertTrue(group.chatMuted && !group.isClosed && group.unreadMessages == 3)
+        }
     }
 
     @Test fun rowsDecode() {
@@ -96,7 +103,7 @@ class WireTest {
         assertEquals(BarteException.NotSignedIn, BarteException.from(BarteException.NotSignedIn))
     }
 
-    /** The data of a push, as supabase/functions/notify/fcm.ts sends it. */
+    /** The data of a push, as functions/_lib/fcm.ts sends it. */
     @Test fun pushesFindTheirChannel() {
         val base = mapOf("title" to "Ski", "body" to "Hi", "threadId" to "x", "passive" to "false")
         fun channel(link: String, category: String? = null) =

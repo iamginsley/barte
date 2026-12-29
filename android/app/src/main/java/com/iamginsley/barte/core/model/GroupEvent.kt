@@ -1,6 +1,7 @@
 package com.iamginsley.barte.core.model
 
 import com.iamginsley.barte.R
+import com.iamginsley.barte.core.model.GroupEvent.Kind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -101,9 +102,9 @@ data class GroupEvent(
             if (old.payerId != new.payerId) add(tr(R.string.change_paid_by, name(old.payerId), name(new.payerId)))
             if (old.participantIds.orEmpty().toSet() != new.participantIds.orEmpty().toSet()) {
                 add(tr(R.string.change_for, names(old.participantIds), names(new.participantIds)))
-            } else if (old.splitKind != new.splitKind || old.splitValues != new.splitValues) {
-                add(tr(R.string.change_split, splitName(old.splitKind), splitName(new.splitKind)))
             }
+            if (old.splitKind != new.splitKind) add(tr(R.string.change_split, splitName(old.splitKind), splitName(new.splitKind)))
+            addAll(valueChanges(old, new, ::name, ::money))
             if (old.spentOn != new.spentOn) add(tr(R.string.change_date, day(old.spentOn), day(new.spentOn)))
         }
 
@@ -142,6 +143,23 @@ data class GroupEvent(
         }
     }
 
+    /**
+     * Whose share or fixed amount changed: "Ben: 10,00 € → 25,00 €" or "Ben: 1× → 2×". After a switch
+     * to another kind of split, everyone's new value. Equal splits have none.
+     */
+    private fun valueChanges(old: Snapshot, new: Snapshot, name: (UUID?) -> String, money: (Long?) -> String): List<String> {
+        val kind = new.splitKind?.takeIf { it != "equal" } ?: return emptyList()
+        val isSameKind = old.splitKind == kind
+        fun values(snapshot: Snapshot) = snapshot.participantIds.orEmpty().zip(snapshot.splitValues.orEmpty()).toMap()
+        fun format(value: Long?) = if (value == null) "–" else if (kind == "exact") money(value) else "$value×"
+        val before = if (isSameKind) values(old) else emptyMap()
+        val after = values(new)
+        val people = new.participantIds.orEmpty() + if (isSameKind) old.participantIds.orEmpty().filter { it !in after } else emptyList()
+        return people.filter { before[it] != after[it] }.map { id ->
+            if (isSameKind) "${name(id)}: ${format(before[id])} → ${format(after[id])}" else "${name(id)}: ${format(after[id])}"
+        }
+    }
+
     private fun splitName(kind: String?): String = tr(
         when (kind) {
             "shares" -> R.string.split_shares
@@ -170,6 +188,22 @@ data class GroupEvent(
             split = SplitMode.of(snapshot.splitKind ?: "equal", snapshot.splitValues, participants),
         )
     }
+}
+
+/** Who added an expense and who changed it last, with date and time. The list is its history, newest first. */
+fun List<GroupEvent>.authorship(userId: UUID?): List<String> {
+    fun line(event: GroupEvent, mine: Int, other: Int): String {
+        val time = Dates.moment(event.createdAt)
+        val isMine = event.actorId != null && event.actorId == userId
+        return if (isMine) tr(mine, time) else tr(other, event.actorName ?: tr(R.string.someone), time)
+    }
+    // The oldest entry: restoring a deleted expense adds it a second time.
+    val added = lastOrNull { it.kind == Kind.ExpenseAdded || it.kind == Kind.SettlementAdded }
+    val changed = firstOrNull { it.kind == Kind.ExpenseChanged }
+    return listOfNotNull(
+        added?.let { line(it, R.string.my_authorship_added, R.string.authorship_added) },
+        changed?.let { line(it, R.string.my_authorship_changed, R.string.authorship_changed) },
+    )
 }
 
 /** The entries by day, newest first like the history itself. */

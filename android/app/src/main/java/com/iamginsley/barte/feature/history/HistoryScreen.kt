@@ -72,9 +72,8 @@ class HistoryViewModel(private val app: AppState, private val groupId: UUID, pri
     var restoreError by mutableStateOf<String?>(null)
 
     suspend fun load() {
-        val repository = app.repository ?: return
         try {
-            events = repository.fetchHistory(groupId, expenseId)
+            events = app.repository.fetchHistory(groupId, expenseId)
             loadError = null
         } catch (error: CancellationException) {
             throw error

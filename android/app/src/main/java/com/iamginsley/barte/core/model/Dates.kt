@@ -53,6 +53,9 @@ object Dates {
         return DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(Locale.getDefault()).format(time)
     }
 
+    /** "22. Dez. 2026, 19:05". */
+    fun moment(instant: Instant): String = format(day(instant), "dMMMy") + ", " + time(instant)
+
     /** A stored day ("2026-11-04"); null for anything else. */
     fun parseDay(text: String?): LocalDate? = try {
         text?.let(LocalDate::parse)

@@ -56,7 +56,7 @@ class ChatViewModel(private val app: AppState, private val groupId: UUID, refere
         try {
             coroutineScope {
                 launch { refresh() }
-                app.repository?.chatChanges(groupId)?.collectLatest { refresh() }
+                app.repository.chatChanges(groupId).collectLatest { refresh() }
             }
         } finally {
             if (app.visibleChat == groupId) app.visibleChat = null
@@ -74,7 +74,7 @@ class ChatViewModel(private val app: AppState, private val groupId: UUID, refere
     }
 
     private suspend fun load() {
-        val repository = app.repository ?: return
+        val repository = app.repository
         try {
             coroutineScope {
                 val fetchedEvents = async { repository.fetchHistory(groupId) }
@@ -114,7 +114,7 @@ class ChatViewModel(private val app: AppState, private val groupId: UUID, refere
 
     fun delete(message: ChatMessage) {
         viewModelScope.launch {
-            actionError = attempt { app.repository?.deleteMessage(message.id) }
+            actionError = attempt { app.repository.deleteMessage(message.id) }
             load()
         }
     }
@@ -128,7 +128,7 @@ class ChatViewModel(private val app: AppState, private val groupId: UUID, refere
     }
 
     private suspend fun deliver(message: ChatMessage) {
-        val repository = app.repository ?: return mark(message.id, failed = true)
+        val repository = app.repository
         val error = attempt { repository.sendMessage(message.id, message.body.orEmpty(), message.expenseId, groupId) }
         if (error == null) load() else mark(message.id, failed = true)
     }

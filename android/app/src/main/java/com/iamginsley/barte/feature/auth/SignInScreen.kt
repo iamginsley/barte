@@ -52,7 +52,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iamginsley.barte.R
 import com.iamginsley.barte.app.AppState
 import com.iamginsley.barte.core.model.Legal
-import com.iamginsley.barte.core.model.tr
 import com.iamginsley.barte.design.Barte
 import com.iamginsley.barte.design.BarteLogo
 import com.iamginsley.barte.design.openLink
@@ -62,7 +61,7 @@ import kotlinx.coroutines.launch
 class SignInViewModel(private val app: AppState) : ViewModel() {
     var isWorking by mutableStateOf(false)
         private set
-    var error by mutableStateOf(if (app.isConfigured) null else tr(R.string.not_configured))
+    var error by mutableStateOf<String?>(null)
         private set
 
     fun signIn(activity: Context) {
@@ -101,7 +100,7 @@ fun SignInScreen(app: AppState) {
                 }
                 Button(
                     onClick = { activity?.let(model::signIn) }, Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    enabled = app.isConfigured && !model.isWorking,
+                    enabled = !model.isWorking,
                 ) {
                     if (model.isWorking) {
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp)

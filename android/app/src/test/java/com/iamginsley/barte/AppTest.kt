@@ -63,7 +63,7 @@ class AppTest {
         return app
     }
 
-    private fun AppState.ski() = groups.first { it.name == "Skiurlaub" }
+    private fun AppState.ski() = groups.first { it.name.startsWith("Skiurlaub") }
 
     private suspend fun fails(hint: String, work: suspend () -> Unit) {
         val error = runCatching { work() }.exceptionOrNull()
@@ -111,7 +111,7 @@ class AppTest {
         val id = app.ski().id
         assertTrue(app.sendReply(" Passt! ", id))
         assertFalse("nothing to send", app.sendReply("  ", id))
-        assertEquals("Passt!", app.repository!!.fetchChat(id).last().body)
+        assertEquals("Passt!", app.repository.fetchChat(id).last().body)
         assertFalse("not in that group", app.sendReply("Hallo", id()))
     }
 
@@ -135,7 +135,7 @@ class AppTest {
 
     @Test fun closingNeedsEveryoneSquareAndExpensesReopen() = test {
         val app = app()
-        val repository = app.repository!!
+        val repository = app.repository
         fails("open_balances") { repository.setClosed(true, app.ski().id) }
         val closed = app.groups.single { it.isClosed }
         repository.setClosed(true, closed.id)
@@ -147,11 +147,11 @@ class AppTest {
     @Test fun currencyIsLockedOnceThereAreExpenses() = test {
         val app = app()
         val group = app.ski()
-        fails("currency_locked") { app.repository!!.updateGroup(group.id, group.name, "GBP", group.color) }
+        fails("currency_locked") { app.repository.updateGroup(group.id, group.name, "GBP", group.color) }
         assertTrue(GroupEditorViewModel(app, group).isCurrencyLocked)
-        val id = app.repository!!.createGroup("Leer", "EUR", CardColor.Blue, "Dominik", listOf("Anna"))
-        app.repository!!.updateGroup(id, "Leer", "GBP", CardColor.Green)
-        assertEquals("GBP", app.repository!!.fetchGroups().first { it.id == id }.currency)
+        val id = app.repository.createGroup("Leer", "EUR", CardColor.Blue, "Dominik", listOf("Anna"))
+        app.repository.updateGroup(id, "Leer", "GBP", CardColor.Green)
+        assertEquals("GBP", app.repository.fetchGroups().first { it.id == id }.currency)
     }
 
     // Group editor
@@ -259,8 +259,8 @@ class AppTest {
         advanceUntilIdle()
         assertNull(model.remindError)
         assertEquals(SettleUpViewModel.Remind.Sent, model.remind(fromBen, group))
-        fails("reminded_recently") { app.repository!!.remind(withApp.id, 2000, group.id) }
-        fails("no_app") { app.repository!!.remind(clara.id, 2000, group.id) }
+        fails("reminded_recently") { app.repository.remind(withApp.id, 2000, group.id) }
+        fails("no_app") { app.repository.remind(clara.id, 2000, group.id) }
 
         model.record(fromBen)
         advanceUntilIdle()

@@ -5,11 +5,6 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.iamginsley.barte.BuildConfig
-import com.iamginsley.barte.core.repository.arguments
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
@@ -19,9 +14,9 @@ import kotlin.coroutines.resume
  * This phone's push token, stored with the signed-in account. Failures stay quiet: without push
  * everything else still works, and the next start tries again.
  */
-class PushTokens(private val client: SupabaseClient, private val context: Context) {
+class PushTokens(private val api: NhostApi, private val context: Context) {
     suspend fun register() {
-        if (!Push.isConfigured || !Notifications.areEnabled(context) || client.auth.currentUserOrNull() == null) return
+        if (!Push.isConfigured || !Notifications.areEnabled(context) || api.session.userId.value == null) return
         val token = token() ?: return
         call("register_android_device", "p_token" to token, "p_language" to language())
     }
@@ -34,7 +29,7 @@ class PushTokens(private val client: SupabaseClient, private val context: Contex
 
     private suspend fun call(function: String, vararg values: Pair<String, Any?>) {
         try {
-            client.postgrest.rpc(function, arguments(*values))
+            api.call(function, *values)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

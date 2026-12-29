@@ -14,17 +14,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import com.iamginsley.barte.BuildConfig
 import com.iamginsley.barte.R
 import com.iamginsley.barte.core.model.tr
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.SignOutScope
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.providers.builtin.IDToken
-import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transform
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
@@ -39,9 +30,6 @@ interface AccountService {
 
     /** Only this phone; other devices stay signed in. */
     suspend fun signOut(context: Context)
-
-    /** The same account also signs in with Apple, so an iPhone still knows about it. */
-    fun usesApple(): Boolean
 }
 
 sealed interface SignInResult {
@@ -53,22 +41,12 @@ sealed interface SignInResult {
 }
 
 /**
- * Sign in with Google through Credential Manager: the system sheet hands over an ID token, Supabase
+ * Sign in with Google through Credential Manager: the system sheet hands over an ID token, Nhost
  * checks it against the Google provider and creates or opens the account. A random nonce ties the
  * token to this sign-in, so it cannot be replayed.
  */
-class SupabaseAccountService(private val client: SupabaseClient) : AccountService {
-    override val userId: Flow<UUID?> = client.auth.sessionStatus.transform { status ->
-        when (status) {
-            SessionStatus.Initializing -> Unit
-            is SessionStatus.Authenticated -> emit(status.session.user?.id ?: storedUser())
-            // Offline with an expired token: a stored session still counts as signed in.
-            is SessionStatus.RefreshFailure -> emit(storedUser())
-            is SessionStatus.NotAuthenticated -> emit(null)
-        }
-    }.distinctUntilChanged().map { id -> id?.let(UUID::fromString) }
-
-    private suspend fun storedUser(): String? = client.auth.sessionManager.loadSessionOrNull()?.user?.id
+class NhostAccountService(private val session: NhostSession) : AccountService {
+    override val userId: Flow<UUID?> = session.userId
 
     override suspend fun signIn(activity: Context): SignInResult {
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) return SignInResult.Failed(tr(R.string.sign_in_not_configured))
@@ -80,11 +58,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
             val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
             val answer = CredentialManager.create(activity).getCredential(activity, request)
             val google = GoogleIdTokenCredential.createFrom(answer.credential.data)
-            client.auth.signInWith(IDToken) {
-                idToken = google.idToken
-                provider = Google
-                nonce = rawNonce
-            }
+            session.signIn(google.idToken, rawNonce)
             SignInResult.SignedIn(google.givenName)
         } catch (error: CancellationException) {
             throw error
@@ -103,8 +77,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
     }
 
     override suspend fun signOut(context: Context) {
-        // The server may be out of reach, or the account just deleted: this phone forgets it either way.
-        runCatching { client.auth.signOut(SignOutScope.LOCAL) }.onFailure { client.auth.clearSession() }
+        session.signOut()
         try {
             // So the next sign-in asks which Google account to use.
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
@@ -112,9 +85,6 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
             // Nothing stored, nothing to clear.
         }
     }
-
-    override fun usesApple(): Boolean =
-        client.auth.currentUserOrNull()?.identities.orEmpty().any { it.provider == "apple" }
 
     private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
 }

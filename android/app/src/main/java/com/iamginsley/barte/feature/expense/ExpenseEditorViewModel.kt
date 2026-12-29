@@ -12,6 +12,7 @@ import com.iamginsley.barte.core.model.Expense
 import com.iamginsley.barte.core.model.Money
 import com.iamginsley.barte.core.model.SplitGroup
 import com.iamginsley.barte.core.model.SplitMode
+import com.iamginsley.barte.core.model.authorship
 import com.iamginsley.barte.core.model.tr
 import com.iamginsley.barte.core.model.trCount
 import com.iamginsley.barte.core.repository.GroupRepository
@@ -62,6 +63,17 @@ class ExpenseEditorViewModel(private val app: AppState, val group: SplitGroup, v
     var isSaving by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
+
+    /** Who added this expense and who changed it last; empty until the history is here. */
+    var authorship by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    init {
+        if (existing != null) viewModelScope.launch {
+            // Extra information: without it the form works just the same.
+            authorship = app.fetch { it.fetchHistory(group.id, id) }.orEmpty().authorship(app.userId)
+        }
+    }
 
     private fun Map<UUID, Long>.texts(): Map<UUID, String> = filterValues { it > 0 }.mapValues { (_, cents) -> Money.editString(cents) }
 

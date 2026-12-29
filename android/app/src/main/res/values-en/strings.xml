@@ -314,7 +314,7 @@
     <string name="signed_in_with_google">Signed in with your Google Account.</string>
     <string name="sign_out_message">Your groups stay. Sign in again with your Google Account to see them.</string>
     <string name="delete_account_message">Your account is deleted right away. Groups where nobody else uses Barte are deleted too. In shared groups, your name stays on the expenses. This can\'t be undone.</string>
-    <string name="delete_account_apple">You also use Barte on an iPhone. Afterwards, remove Barte there in Settings under “Sign in with Apple”.</string>
+    <string name="delete_account_apple">If you also use Barte on an iPhone, remove it there afterwards in Settings under “Sign in with Apple”.</string>
     <string name="remind_push_label">Sends a notification. Once a day.</string>
     <string name="share_count_amount">%1$s, %2$s</string>
     <string name="shares_hint">%1$s, about %2$s per share. A couple counts double, for example.</string>
@@ -328,11 +328,14 @@
     <string name="report_subject">Report a message in Barte</string>
     <string name="report_body">Group: %1$s\nMessage ID: %2$s\nText: %3$s\n\nWhat is the problem?</string>
     <string name="closed_groups_label">Closed groups</string>
-    <string name="not_configured">This app isn\'t connected to a server yet.</string>
     <string name="list_and">%1$s and %2$s</string>
     <string name="list_or">%1$s or %2$s</string>
     <string name="message_actions">Actions for this message</string>
     <string name="push_unavailable">Notifications aren\'t set up in this version</string>
+    <string name="authorship_added">Added by %1$s · %2$s</string>
+    <string name="my_authorship_added">Added by you · %1$s</string>
+    <string name="authorship_changed">Last edited by %1$s · %2$s</string>
+    <string name="my_authorship_changed">Last edited by you · %1$s</string>
     <plurals name="people_count">
         <item quantity="one">%1$d person</item>
         <item quantity="other">%1$d people</item>

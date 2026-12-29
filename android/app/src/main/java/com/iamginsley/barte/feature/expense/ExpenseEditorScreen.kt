@@ -140,7 +140,8 @@ fun ExpenseEditorScreen(app: AppState, group: SplitGroup, expenseId: UUID?, onCl
                 val id = group.id.toString()
                 val isEdited = existing.id in group.editedExpenseIds
                 FormRow(
-                    stringResource(if (isEdited) R.string.history_edited else R.string.history), icon = Icons.Outlined.History,
+                    stringResource(if (isEdited) R.string.history_edited else R.string.history),
+                    detail = model.authorship.joinToString("\n").ifEmpty { null }, icon = Icons.Outlined.History,
                     onClick = { navigate(HistoryRoute(id, existing.id.toString())) },
                 ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (group.isShared) {

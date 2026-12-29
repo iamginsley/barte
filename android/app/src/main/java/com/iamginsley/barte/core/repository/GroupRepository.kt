@@ -10,7 +10,7 @@ import com.iamginsley.barte.core.model.SplitGroup
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
-/** Groups, their people and expenses. Reads are limited by Row Level Security, writes go through SQL functions. */
+/** Groups, their people and expenses. Reads go through the Hasura permissions, writes through SQL functions. */
 interface GroupRepository {
     suspend fun fetchGroups(): List<SplitGroup>
 

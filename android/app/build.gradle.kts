@@ -12,10 +12,10 @@ fun properties(name: String) = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
-// Supabase and Google client ids come from local.properties (git-ignored), never from the repo.
+// The Google client id comes from local.properties (git-ignored). Without it, sign-in is off.
 val localProperties = properties("local.properties")
 
-// Placeholders of the example file count as missing, so a fresh copy doesn't talk to a made-up host.
+// Placeholders of the example file count as missing, so a fresh copy says that sign-in isn't set up.
 fun local(key: String): String {
     val value = localProperties.getProperty(key, "").trim()
     return if (value.removePrefix("https://").startsWith("your-")) "" else value
@@ -54,9 +54,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        for (key in listOf("SUPABASE_URL", "SUPABASE_ANON_KEY", "GOOGLE_WEB_CLIENT_ID")) {
-            buildConfigField("String", key, "\"${local(key)}\"")
-        }
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${local("GOOGLE_WEB_CLIENT_ID")}\"")
         for (key in listOf("FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY")) {
             buildConfigField("String", key, "\"${firebase[key].orEmpty()}\"")
         }
@@ -115,11 +113,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
 
-    implementation(platform(libs.supabase.bom))
-    implementation(libs.supabase.auth)
-    implementation(libs.supabase.postgrest)
-    implementation(libs.supabase.realtime)
-    implementation(libs.ktor.client.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.okio)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 

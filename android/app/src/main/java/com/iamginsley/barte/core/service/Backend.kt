@@ -1,38 +1,24 @@
 package com.iamginsley.barte.core.service
 
-import com.iamginsley.barte.BuildConfig
 import com.iamginsley.barte.R
 import com.iamginsley.barte.core.model.tr
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.exceptions.HttpRequestException
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.exception.PostgrestRestException
-import io.github.jan.supabase.realtime.Realtime
-import io.github.jan.supabase.serializer.KotlinXSerializer
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
 /**
- * The Supabase project this build talks to, the same one as the iPhone app. Address and publishable
- * key come from local.properties, so moving to another project needs no code change.
+ * The Nhost project (Frankfurt), the same one as the iPhone app. Subdomain and region are public:
+ * every request names them anyway.
  */
 object Backend {
+    private const val SUBDOMAIN = "uenqaayyhyrekjhojdwn"
+    private const val REGION = "eu-central-1"
+
     /** Fields a newer server adds don't break older apps. */
     val json = Json { ignoreUnknownKeys = true }
 
-    /** Null without local.properties (tests, a fresh checkout). The demo works without it. */
-    val client: SupabaseClient? by lazy {
-        if (BuildConfig.SUPABASE_URL.isEmpty() || BuildConfig.SUPABASE_ANON_KEY.isEmpty()) return@lazy null
-        createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
-            defaultSerializer = KotlinXSerializer(json)
-            install(Auth)
-            install(Postgrest)
-            install(Realtime)
-        }
-    }
+    /** `https://<subdomain>.<service>.<region>.nhost.run/v1/<path>` */
+    fun url(service: String, path: String = ""): String =
+        "https://$SUBDOMAIN.$service.$REGION.nhost.run/v1" + if (path.isEmpty()) "" else "/$path"
 }
 
 /** Errors with a message for the UI, in the device language. Server errors carry the hint the SQL functions raise. */
@@ -79,8 +65,7 @@ sealed class BarteException : Exception() {
         /** Turns any thrown error into one the UI can show. */
         fun from(error: Throwable): BarteException = when (error) {
             is BarteException -> error
-            is PostgrestRestException -> Server(error.hint)
-            is HttpRequestException, is HttpRequestTimeoutException, is IOException -> Offline
+            is IOException -> Offline
             else -> Server(null)
         }
     }

@@ -314,7 +314,7 @@
     <string name="signed_in_with_google">Angemeldet mit deinem Google-Konto.</string>
     <string name="sign_out_message">Deine Gruppen bleiben erhalten. Melde dich wieder mit deinem Google-Konto an, um sie zu sehen.</string>
     <string name="delete_account_message">Dein Konto wird sofort gelöscht. Gruppen, in denen sonst niemand Barte nutzt, werden mitgelöscht. In geteilten Gruppen bleibt dein Name bei den Ausgaben stehen. Das lässt sich nicht rückgängig machen.</string>
-    <string name="delete_account_apple">Du nutzt Barte auch auf dem iPhone. Entferne Barte danach dort in den Einstellungen unter „Mit Apple anmelden“.</string>
+    <string name="delete_account_apple">Falls du Barte auch auf dem iPhone nutzt: Entferne es danach dort in den Einstellungen unter „Mit Apple anmelden“.</string>
     <string name="remind_push_label">Schickt eine Mitteilung. Geht einmal am Tag.</string>
     <string name="share_count_amount">%1$s, %2$s</string>
     <string name="shares_hint">%1$s, etwa %2$s pro Anteil. Ein Paar zählt zum Beispiel doppelt.</string>
@@ -328,11 +328,14 @@
     <string name="report_subject">Nachricht in Barte melden</string>
     <string name="report_body">Gruppe: %1$s\nNachricht-ID: %2$s\nText: %3$s\n\nWas ist das Problem?</string>
     <string name="closed_groups_label">Abgeschlossene Gruppen</string>
-    <string name="not_configured">Diese App ist noch nicht mit einem Server verbunden.</string>
     <string name="list_and">%1$s und %2$s</string>
     <string name="list_or">%1$s oder %2$s</string>
     <string name="message_actions">Aktionen für diese Nachricht</string>
     <string name="push_unavailable">Mitteilungen sind in dieser Version nicht eingerichtet</string>
+    <string name="authorship_added">Eingetragen von %1$s · %2$s</string>
+    <string name="my_authorship_added">Von dir eingetragen · %1$s</string>
+    <string name="authorship_changed">Zuletzt geändert von %1$s · %2$s</string>
+    <string name="my_authorship_changed">Zuletzt von dir geändert · %1$s</string>
     <plurals name="people_count">
         <item quantity="one">%1$d Person</item>
         <item quantity="other">%1$d Personen</item>

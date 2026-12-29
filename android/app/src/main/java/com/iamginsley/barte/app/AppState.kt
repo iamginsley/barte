@@ -56,9 +56,8 @@ sealed interface Destination {
  * Groups are refetched after every write and whenever the server reports a change.
  */
 class AppState(
-    /** Null in builds without local.properties. */
-    val repository: GroupRepository?,
-    private val account: AccountService?,
+    val repository: GroupRepository,
+    private val account: AccountService,
     private val scope: CoroutineScope,
     val preferences: Preferences = Preferences(),
     private val push: PushTokens? = null,
@@ -92,16 +91,10 @@ class AppState(
     /** The chat on screen right now: its own pushes stay quiet. */
     var visibleChat: UUID? = null
 
-    val isConfigured: Boolean get() = repository != null
-
     // Lifecycle
 
     /** Follows the sign-in state for as long as the app runs. */
     fun start() {
-        if (account == null) {
-            phase = Phase.SignedOut
-            return
-        }
         scope.launch {
             account.userId.collect { id -> if (id == null) signedOut() else if (id != userId) signedIn(id) }
         }
@@ -131,7 +124,7 @@ class AppState(
     /** Reloads on every change on the server; runs while the app is on screen. */
     suspend fun followChanges() {
         // Several changes often arrive at once (an expense and its group); fetch once for all of them.
-        repository?.changes()?.collectLatest {
+        repository.changes().collectLatest {
             delay(250)
             reload()
         }
@@ -140,7 +133,6 @@ class AppState(
     // Data
 
     suspend fun reload() {
-        val repository = repository ?: return
         val user = userId ?: return
         try {
             val (fetchedGroups, fetchedPayments) = coroutineScope {
@@ -176,9 +168,11 @@ class AppState(
      * leaving the screen doesn't stop it halfway.
      */
     suspend fun <T> run(work: suspend (GroupRepository) -> T): Outcome<T> = scope.async {
-        val repository = repository ?: return@async Outcome.Failed(BarteException.NotSignedIn.text)
         attempt { work(repository) }.also { reload() }
     }.await()
+
+    /** Reads something extra; null when it didn't work. */
+    suspend fun <T> fetch(read: suspend (GroupRepository) -> T): T? = (attempt { read(repository) } as? Outcome.Done)?.value
 
     fun group(id: UUID?): SplitGroup? = groups.firstOrNull { it.id == id }
 
@@ -197,7 +191,6 @@ class AppState(
 
     /** After sign-in and joining: the server's account name wins over what this phone remembers. */
     suspend fun syncMyName() {
-        val repository = repository ?: return
         val synced = attempt { repository.syncMyName(preferences.myName.ifEmpty { null }) }
         (synced as? Outcome.Done)?.value?.let(::remember)
     }
@@ -223,7 +216,7 @@ class AppState(
     /** Clears the badge right away; the server agrees a moment later. */
     suspend fun markChatRead(groupId: UUID) {
         change(groupId) { it.copy(unreadMessages = 0) }
-        attempt { repository?.markChatRead(groupId) }
+        attempt { repository.markChatRead(groupId) }
     }
 
     suspend fun setChatMuted(muted: Boolean, groupId: UUID): String? {
@@ -234,14 +227,13 @@ class AppState(
     /** "Antworten" in a chat notification; may run without any screen. False when it didn't go out. */
     suspend fun sendReply(text: String, groupId: UUID): Boolean {
         val body = ChatMessage.cleaned(text) ?: return false
-        val repository = repository ?: return false
         return attempt { repository.sendMessage(UUID.randomUUID(), body, null, groupId) } is Outcome.Done
     }
 
     // Account
 
     /** Returns a message if it failed. */
-    suspend fun signIn(activity: Context): String? = when (val result = account?.signIn(activity)) {
+    suspend fun signIn(activity: Context): String? = when (val result = account.signIn(activity)) {
         is SignInResult.SignedIn -> {
             // Names accounts that don't have a name yet.
             if (preferences.myName.isEmpty()) {
@@ -252,29 +244,24 @@ class AppState(
         }
         is SignInResult.Failed -> result.message
         SignInResult.Canceled -> null
-        null -> BarteException.NotSignedIn.text
     }
 
     fun signOut(context: Context) {
-        val app = context.applicationContext ?: context
+        val app = context.applicationContext
         scope.launch {
             push?.unregister()
-            account?.signOut(app)
+            account.signOut(app)
         }
     }
 
-    /** True while the same account is also used through Sign in with Apple on an iPhone. */
-    val usesApple: Boolean get() = account?.usesApple() == true
-
     /** Returns a message if it failed. The person is signed out afterwards. */
     suspend fun deleteAccount(context: Context): String? {
-        val repository = repository ?: return BarteException.NotSignedIn.text
-        val app = context.applicationContext ?: context
+        val app = context.applicationContext
         return scope.async {
             attempt {
                 repository.deleteAccount()
                 remember("")
-                account?.signOut(app)
+                account.signOut(app)
             }
         }.await().message
     }
