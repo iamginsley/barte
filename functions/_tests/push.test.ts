@@ -84,10 +84,10 @@ test("APNs config falls back to the Apple key and ignores placeholders", () => {
 
 test("new wording: edits, deletions and closing", () => {
   const changed = { kind: "expense_changed" as const, ...group, actor: "Anna", title: "Pizza" };
-  expect(compose({ ...changed, change: { type: "amount", from: 4200, to: 2400 } }).body).toBe("Anna hat „Pizza“ geändert: 42,00 € → 24,00 €");
-  expect(compose({ ...changed, change: { type: "payer", from: { type: "recipient" }, to: { type: "other", name: "Ben" } } }).body)
+  expect(compose({ ...changed, changes: [{ type: "amount", from: 4200, to: 2400 }] }).body).toBe("Anna hat „Pizza“ geändert: 42,00 € → 24,00 €");
+  expect(compose({ ...changed, changes: [{ type: "payer", from: { type: "recipient" }, to: { type: "other", name: "Ben" } }] }).body)
     .toBe("Anna hat „Pizza“ geändert: bezahlt von Ben statt dir");
-  expect(compose({ ...changed, change: { type: "split" } }).body).toBe("Anna hat „Pizza“ geändert: neue Aufteilung");
+  expect(compose({ ...changed, changes: [{ type: "split" }] }).body).toBe("Anna hat „Pizza“ geändert: neue Aufteilung");
   expect(compose({ kind: "expense_deleted", ...group, actor: "Anna", title: "Pizza", amountCents: 4200 }).body).toBe("Anna hat „Pizza“ gelöscht (42,00 €).");
   const settlement = { kind: "settlement_deleted" as const, ...group, actor: "Anna", amountCents: 2000, from: "Ben", to: "Anna", actorIsFrom: false };
   expect(compose({ ...settlement, recipient: "from" }).body).toBe("Anna hat einen Ausgleich gelöscht: 20,00 € von dir an Anna.");
@@ -129,10 +129,10 @@ test("English wording for every kind of push", () => {
     .toBe("Lena recorded: You paid Lena back €20.00.");
 
   const changed = { kind: "expense_changed" as const, ...group, actor: "Anna", title: "Pizza" };
-  expect(compose({ ...changed, change: { type: "amount", from: 4200, to: 2400 } }, en).body).toBe("Anna changed “Pizza”: €42.00 → €24.00");
-  expect(compose({ ...changed, change: { type: "payer", from: { type: "recipient" }, to: { type: "other", name: "Ben" } } }, en).body)
+  expect(compose({ ...changed, changes: [{ type: "amount", from: 4200, to: 2400 }] }, en).body).toBe("Anna changed “Pizza”: €42.00 → €24.00");
+  expect(compose({ ...changed, changes: [{ type: "payer", from: { type: "recipient" }, to: { type: "other", name: "Ben" } }] }, en).body)
     .toBe("Anna changed “Pizza”: paid by Ben instead of you");
-  expect(compose({ ...changed, change: { type: "split" } }, en).body).toBe("Anna changed “Pizza”: new split");
+  expect(compose({ ...changed, changes: [{ type: "split" }] }, en).body).toBe("Anna changed “Pizza”: new split");
   expect(compose({ kind: "expense_deleted", ...group, actor: "Anna", title: "Pizza", amountCents: 4200 }, en).body).toBe("Anna deleted “Pizza” (€42.00).");
   const deleted = { kind: "settlement_deleted" as const, ...group, actor: "Anna", amountCents: 2000, from: "Ben", to: "Anna", actorIsFrom: false };
   expect(compose({ ...deleted, recipient: "from" }, en).body).toBe("Anna deleted a settlement: €20.00 from you to Anna.");
@@ -245,7 +245,13 @@ test("an edit that changes money tells everyone involved before and after", asyn
   // Ben lowers Anna's pizza and takes himself out of it: Anna was involved before, so she hears about it.
   await notifyEvent(fakeGraphQL().gql, row("expense_changed", snap(), snap({ amount_cents: 1500, participant_ids: [ids.anna] }), "u-ben", "Ben"), config, sendImpl);
   expect(sent.map((s) => s.device.token)).toEqual(["aa".repeat(32)]);
-  expect(bodies(sent)).toEqual(["Ben hat „Pizza“ geändert: 30,00 € → 15,00 €"]);
+  expect(bodies(sent)).toEqual(["Ben hat „Pizza“ geändert: 30,00 € → 15,00 €, neue Aufteilung"]);
+});
+
+test("an edit of amount and payer at once mentions both", async () => {
+  const { sent, sendImpl } = recorder();
+  await notifyEvent(fakeGraphQL().gql, row("expense_changed", snap(), snap({ amount_cents: 1500, payer_id: ids.ben })), config, sendImpl);
+  expect(bodies(sent)[0]).toBe("Anna hat „Pizza“ geändert: 30,00 € → 15,00 €, bezahlt von dir statt Anna");
 });
 
 test("a new payer reads from the recipient's side", async () => {

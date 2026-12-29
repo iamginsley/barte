@@ -32,11 +32,12 @@ export type Event =
   | Common & {
     kind: "expense_changed";
     title: string;
-    /** The most telling difference: the amount, else who paid, else how it's split. */
-    change:
+    /** Everything that changed what someone owes, so no part of an edit goes unmentioned. */
+    changes: (
       | { type: "amount"; from: number; to: number }
       | { type: "payer"; from: Person; to: Person }
-      | { type: "split" };
+      | { type: "split" }
+    )[];
   }
   | Common & { kind: "expense_deleted"; title: string; amountCents: number }
   | Common & { kind: "group_closed" }
@@ -191,11 +192,13 @@ export function compose(event: Event, tag = "de-DE"): Message {
     }
     case "expense_changed": {
       const name = (person: Person) => (person.type === "recipient" ? w.you : person.name);
-      const what = event.change.type === "amount"
-        ? `${amountOf(event.change.from)} → ${amountOf(event.change.to)}`
-        : event.change.type === "payer"
-        ? w.payerChanged(name(event.change.to), name(event.change.from))
-        : w.newSplit;
+      const what = event.changes.map((change) =>
+        change.type === "amount"
+          ? `${amountOf(change.from)} → ${amountOf(change.to)}`
+          : change.type === "payer"
+          ? w.payerChanged(name(change.to), name(change.from))
+          : w.newSplit
+      ).join(", ");
       return message(w.changed(actor, w.quoted(event.title), what));
     }
     case "expense_deleted":

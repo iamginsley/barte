@@ -7,6 +7,8 @@ struct ExpenseEditorSheet: View {
     @State private var confirmsDelete = false
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// Who added this expense and who changed it last.
+    @State private var authorship: [String] = []
     @FocusState private var focus: Field?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 56
@@ -109,7 +111,22 @@ struct ExpenseEditorSheet: View {
                                 .navigationTitle("Verlauf")
                                 .navigationBarTitleDisplayMode(.inline)
                         } label: {
-                            Label(group.editedExpenseIDs.contains(existing.id) ? "Verlauf · bearbeitet" : "Verlauf", systemImage: "clock.arrow.circlepath")
+                            Label {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(group.editedExpenseIDs.contains(existing.id) ? "Verlauf · bearbeitet" : "Verlauf")
+                                    ForEach(authorship, id: \.self) { line in
+                                        Text(line)
+                                            .font(.footnote)
+                                            .foregroundStyle(Color.inkSecondary)
+                                    }
+                                }
+                            } icon: {
+                                Image(systemName: "clock.arrow.circlepath")
+                            }
+                        }
+                        .task {
+                            guard let events = try? await app.repository?.fetchHistory(groupID: group.id, subjectID: existing.id) else { return }
+                            authorship = GroupEvent.authorship(of: events, userID: app.userID)
                         }
                         if group.isShared {
                             NavigationLink {
