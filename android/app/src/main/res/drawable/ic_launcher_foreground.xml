@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The split card of the app icon, inside the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="13.04" android:translateY="13.04" android:scaleX="0.08" android:scaleY="0.08">
+        <group android:translateX="-16" android:translateY="-4">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M248,302 L560,302 L464,722 L248,722 A56,56 0 0 1 192,666 L192,358 A56,56 0 0 1 248,302 Z" />
+        </group>
+        <group android:translateX="16" android:translateY="4">
+            <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.75" android:pathData="M560,302 L776,302 A56,56 0 0 1 832,358 L832,666 A56,56 0 0 1 776,722 L464,722 Z" />
+        </group>
+    </group>
+</vector>

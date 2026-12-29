@@ -1,0 +1,13 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+captures/
+# Upload key and its passwords never belong in the repo
+*.jks
+*.keystore
+keystore.properties
+# Firebase client config
+google-services.json

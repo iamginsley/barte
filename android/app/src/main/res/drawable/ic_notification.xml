@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The split card as a status bar icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-5.408" android:translateY="-5.408" android:scaleX="0.034" android:scaleY="0.034">
+        <group android:translateX="-16" android:translateY="-4">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M248,302 L560,302 L464,722 L248,722 A56,56 0 0 1 192,666 L192,358 A56,56 0 0 1 248,302 Z" />
+        </group>
+        <group android:translateX="16" android:translateY="4">
+            <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.6" android:pathData="M560,302 L776,302 A56,56 0 0 1 832,358 L832,666 A56,56 0 0 1 776,722 L464,722 Z" />
+        </group>
+    </group>
+</vector>
