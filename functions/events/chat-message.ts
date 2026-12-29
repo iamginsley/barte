@@ -2,7 +2,7 @@
 // never by the app. Same webhook secret as group-event.
 import type { Request, Response } from "express";
 import { type ChatMessageRow, notifyChat } from "../_lib/chat";
-import { apnsConfig } from "../_lib/notify";
+import { pushConfig } from "../_lib/push";
 import { graphql } from "../_lib/server";
 import { fromHasura } from "./group-event";
 
@@ -14,7 +14,7 @@ export default async (req: Request, res: Response) => {
   if (!row?.group_id || !row.author_id) return res.status(400).json({ error: "missing_message" });
 
   try {
-    const result = await notifyChat(graphql, row, apnsConfig());
+    const result = await notifyChat(graphql, row, pushConfig());
     return res.status(result.status).json(result.body);
   } catch (error) {
     console.error("chat-message: unexpected error", error);

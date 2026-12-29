@@ -1,6 +1,6 @@
 // Chat pushes: wording, who gets them, muting.
 import { expect, test } from "vitest";
-import type { Device, send } from "../_lib/apns";
+import type { Device, Send } from "../_lib/push";
 import { type ChatMessageRow, composeChat, notifyChat, preview } from "../_lib/chat";
 import type { Message } from "../_lib/messages";
 import { payload } from "../_lib/apns";
@@ -18,7 +18,7 @@ const devices = [
   { token: "bb".repeat(32), environment: "production", user_id: "u-ben" },
   { token: "cc".repeat(32), environment: "sandbox", user_id: "u-clara", language: "en-US" },
 ];
-const config = { teamId: "T", keyId: "K", privateKey: "unused", topic: "com.iamginsley.barte" };
+const config = { apns: { teamId: "T", keyId: "K", privateKey: "unused", topic: "com.iamginsley.barte" } };
 
 const message = (over: Partial<ChatMessageRow> = {}): ChatMessageRow => ({
   id: "msg1", group_id: groupId, member_id: "m-anna", author_id: "u-anna", body: "Wer hat Bargeld?", expense_id: null, ...over,
@@ -51,7 +51,7 @@ function recorder(outcome: (device: Device) => "sent" | "gone" = () => "sent") {
   const sendImpl = (async (device: Device, message: Message) => {
     sent.push({ device, message });
     return outcome(device);
-  }) as typeof send;
+  }) as Send;
   return { sent, sendImpl };
 }
 

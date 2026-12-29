@@ -1,9 +1,11 @@
 // Turns one row of the group history (public.group_events) into push notifications. Hasura calls
 // this for every new row, so a change can't avoid notifying the others: the message comes from the
 // database's before/after snapshot, never from text a client sent.
-import { type ApnsConfig, type Device, send } from "./apns";
 import { compose, type Event, type Payer, type Person } from "./messages";
+import { type Device, type PushConfig, type Send, send } from "./push";
 import type { GraphQL } from "./server";
+
+export { apnsConfig } from "./apns";
 
 /** An expense as the history stores it (expense_snapshot in the migration). Member events store only `name`. */
 export interface Snapshot {
@@ -35,17 +37,6 @@ interface MemberRow {
 }
 
 export type Result = { status: number; body: Record<string, unknown> };
-
-export function apnsConfig(env: NodeJS.ProcessEnv = process.env): ApnsConfig | undefined {
-  // One .p8 key can carry both Sign in with Apple and APNs, so the Apple key is the fallback.
-  const config = {
-    teamId: env.APPLE_TEAM_ID ?? "",
-    keyId: env.APNS_KEY_ID || env.APPLE_KEY_ID || "",
-    privateKey: env.APNS_PRIVATE_KEY || env.APPLE_PRIVATE_KEY || "",
-    topic: env.APNS_TOPIC ?? "com.iamginsley.barte",
-  };
-  return Object.values(config).every((value) => value && value !== "FIXME") ? config : undefined;
-}
 
 const involved = (s: Snapshot | null) => (s ? [s.payer_id, ...s.participant_ids] : []);
 
@@ -142,8 +133,8 @@ export function eventFor(
 export async function notifyEvent(
   gql: GraphQL,
   row: GroupEventRow,
-  config: ApnsConfig | undefined,
-  sendImpl: typeof send = send,
+  config: PushConfig | undefined,
+  sendImpl: Send = send,
 ): Promise<Result> {
   const { groups_by_pk: group } = await gql<{
     groups_by_pk: { name: string; currency: string; members: MemberRow[] } | null;
@@ -163,7 +154,7 @@ export async function notifyEvent(
 
   const byUser = new Map(recipients.map((m) => [m.user_id!, m]));
   const { device_tokens: devices } = await gql<{ device_tokens: (Device & { user_id: string; language: string | null })[] }>(
-    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token environment user_id language } }`,
+    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token platform environment user_id language } }`,
     { users: [...byUser.keys()] },
   );
 

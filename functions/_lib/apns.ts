@@ -11,6 +11,17 @@ export interface ApnsConfig {
   topic: string; // the app's bundle ID
 }
 
+export function apnsConfig(env: NodeJS.ProcessEnv = process.env): ApnsConfig | undefined {
+  // One .p8 key can carry both Sign in with Apple and APNs, so the Apple key is the fallback.
+  const config = {
+    teamId: env.APPLE_TEAM_ID ?? "",
+    keyId: env.APNS_KEY_ID || env.APPLE_KEY_ID || "",
+    privateKey: env.APNS_PRIVATE_KEY || env.APPLE_PRIVATE_KEY || "",
+    topic: env.APNS_TOPIC ?? "com.iamginsley.barte",
+  };
+  return Object.values(config).every((value) => value && value !== "FIXME") ? config : undefined;
+}
+
 export interface Device {
   token: string;
   environment: "sandbox" | "production";

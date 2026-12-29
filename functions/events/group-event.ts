@@ -2,7 +2,8 @@
 // never by the app. Only Hasura knows the webhook secret, so nobody can send pushes in others' names.
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
-import { apnsConfig, type GroupEventRow, notifyEvent } from "../_lib/notify";
+import { type GroupEventRow, notifyEvent } from "../_lib/notify";
+import { pushConfig } from "../_lib/push";
 import { graphql } from "../_lib/server";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -19,7 +20,7 @@ export default async (req: Request, res: Response) => {
   if (!row?.group_id || !row.kind) return res.status(400).json({ error: "missing_event" });
 
   try {
-    const result = await notifyEvent(graphql, row, apnsConfig());
+    const result = await notifyEvent(graphql, row, pushConfig());
     return res.status(result.status).json(result.body);
   } catch (error) {
     // Answer 200 anyway: Hasura doesn't retry (num_retries: 0), and a missing push never undoes a change.

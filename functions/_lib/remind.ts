@@ -1,8 +1,8 @@
 // Turns one row of public.reminders into a push for the person who was reminded, and nobody else.
 // The amount was checked by remind() in the database; the text comes from here, not from the app.
-import { type ApnsConfig, type Device, send } from "./apns";
 import { compose } from "./messages";
 import type { Result } from "./notify";
+import { type Device, type PushConfig, type Send, send } from "./push";
 import type { GraphQL } from "./server";
 
 export interface ReminderRow {
@@ -16,8 +16,8 @@ export interface ReminderRow {
 export async function notifyReminder(
   gql: GraphQL,
   row: ReminderRow,
-  config: ApnsConfig | undefined,
-  sendImpl: typeof send = send,
+  config: PushConfig | undefined,
+  sendImpl: Send = send,
 ): Promise<Result> {
   const { groups_by_pk: group } = await gql<{
     groups_by_pk: { name: string; currency: string; members: { id: string; name: string; user_id: string | null }[] } | null;
@@ -32,7 +32,7 @@ export async function notifyReminder(
   if (!config) return { status: 200, body: { sent: 0, skipped: "not_configured" } };
 
   const { device_tokens: devices } = await gql<{ device_tokens: (Device & { language: string | null })[] }>(
-    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token environment language } }`,
+    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token platform environment language } }`,
     { users: [to.user_id] },
   );
 
