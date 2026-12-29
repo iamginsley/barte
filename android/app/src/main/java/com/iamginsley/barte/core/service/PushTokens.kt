@@ -37,6 +37,8 @@ class PushTokens(private val api: NhostApi, private val context: Context) {
         }
     }
 
+    // Deprecated in favor of Firebase installation ids, but the HTTP v1 API still takes these tokens.
+    @Suppress("DEPRECATION")
     private suspend fun token(): String? = suspendCancellableCoroutine { waiting ->
         FirebaseMessaging.getInstance().token.addOnCompleteListener { waiting.resume(if (it.isSuccessful) it.result else null) }
     }

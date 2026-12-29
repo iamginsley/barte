@@ -94,8 +94,9 @@ fun GroupsScreen(app: AppState, onOpen: (UUID) -> Unit, onNew: () -> Unit, onJoi
         },
         floatingActionButton = {
             if (app.groups.isNotEmpty()) {
+                // TalkBack reads the icon's label; Material leaves the text out.
                 ExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.new_group)) }, icon = { Icon(Icons.Filled.Add, null) }, onClick = onNew,
+                    text = { Text(stringResource(R.string.new_group)) }, icon = { Icon(Icons.Filled.Add, stringResource(R.string.new_group)) }, onClick = onNew,
                 )
             }
         },

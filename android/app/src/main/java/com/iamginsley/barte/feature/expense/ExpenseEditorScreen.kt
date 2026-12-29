@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -178,13 +180,17 @@ private fun AmountField(model: ExpenseEditorViewModel, startsFocused: Boolean) {
     val label = stringResource(R.string.amount)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.displayMedium.amount(FontWeight.Bold)
+    // As wide as its text, so amount and currency stay centered together while typing.
+    val shown = model.amountText.ifEmpty { Money.editString(0) }
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { measurer.measure(shown, style, maxLines = 1, softWrap = false).size.width.toDp() } + 4.dp
     Row(
         Modifier.fillMaxWidth().clickable(null, indication = null) { focus.requestFocus() }.padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
             model.amountText, { if (it.length <= 14) model.amountText = it },
-            Modifier.width(IntrinsicSize.Min).widthIn(min = 48.dp).focusRequester(focus).semantics { contentDescription = label },
+            Modifier.weight(1f, fill = false).width(width).focusRequester(focus).semantics { contentDescription = label },
             textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End), singleLine = true,
             keyboardOptions = AmountKeyboard, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             decorationBox = { field ->
@@ -205,6 +211,7 @@ private fun DateRow(date: LocalDate, onChange: (LocalDate) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     FormRow(stringResource(R.string.date), onClick = { isOpen = true }) {
         Text(Dates.shortWithYear(date), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Filled.ArrowDropDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (!isOpen) return
     // The picker counts in UTC days; a day here has no time zone at all.

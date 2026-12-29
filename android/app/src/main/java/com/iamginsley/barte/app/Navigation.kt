@@ -137,7 +137,11 @@ fun BarteNavigation(app: AppState, start: DebugStart?) {
         nav.follow(destination, app)
     }
 
-    LaunchedEffect(app.hasLoaded) { if (start != null && app.hasLoaded) nav.open(start, app) }
+    LaunchedEffect(app.hasLoaded) {
+        if (start == null || !app.hasLoaded) return@LaunchedEffect
+        nav.open(start, app)
+        start.extras()
+    }
 }
 
 private fun NavController.follow(destination: Destination, app: AppState) {

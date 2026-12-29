@@ -18,7 +18,7 @@ import com.iamginsley.barte.feature.auth.SignInScreen
 import kotlinx.coroutines.launch
 
 /** Where a debug launch should open, for screenshots. */
-data class DebugStart(val group: Int?, val screen: String?)
+class DebugStart(val group: Int?, val screen: String?, val extras: () -> Unit = {})
 
 class MainActivity : ComponentActivity() {
     private lateinit var app: AppState
@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         app = (application as BarteApplication).state(intent)
-        val start = if (savedInstanceState == null) LaunchFlags.start(intent) else null
+        val start = if (savedInstanceState == null) LaunchFlags.start(intent, this, lifecycleScope) else null
         if (savedInstanceState == null) app.open(intent?.dataString)
 
         // Live updates only while someone looks; coming back fetches once and listens again.

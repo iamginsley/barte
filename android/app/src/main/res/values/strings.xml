@@ -48,7 +48,6 @@
     <string name="reply">Antworten</string>
     <string name="expanded">Aufgeklappt</string>
     <string name="split_between">Aufgeteilt auf</string>
-    <string name="split">Aufteilung</string>
     <string name="change_split">Aufteilung: %1$s → %2$s</string>
     <string name="expense">Ausgabe</string>
     <string name="delete_expense">Ausgabe löschen</string>
@@ -140,7 +139,6 @@
     <string name="try_again">Erneut versuchen</string>
     <string name="create">Erstellen</string>
     <string name="send_feedback">Feedback senden</string>
-    <string name="done">Fertig</string>
     <string name="people_help_new">Freund:innen brauchen die App nicht. Lade sie später mit einem Link ein, dann tragen alle selbst Ausgaben ein.</string>
     <string name="invite_friends">Freund:innen einladen</string>
     <string name="change_for">Für: %1$s → %2$s</string>
@@ -162,7 +160,6 @@
     <string name="today">Heute</string>
     <string name="error_nothing_owed">Hier ist nichts mehr offen. Vielleicht hat schon jemand gezahlt?</string>
     <string name="chat_intro">Hier klärt ihr, was in „%1$s“ offen ist. Neue, geänderte und gelöschte Ausgaben erscheinen automatisch dazwischen.</string>
-    <string name="add">Hinzufügen</string>
     <string name="iban">IBAN</string>
     <string name="copy_iban">IBAN kopieren</string>
     <string name="me">Ich</string>
@@ -327,7 +324,6 @@
     <string name="push_channel_reminders">Erinnerungen</string>
     <string name="report_subject">Nachricht in Barte melden</string>
     <string name="report_body">Gruppe: %1$s\nNachricht-ID: %2$s\nText: %3$s\n\nWas ist das Problem?</string>
-    <string name="closed_groups_label">Abgeschlossene Gruppen</string>
     <string name="list_and">%1$s und %2$s</string>
     <string name="list_or">%1$s oder %2$s</string>
     <string name="message_actions">Aktionen für diese Nachricht</string>

@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -148,8 +149,9 @@ fun GroupDetailScreen(app: AppState, group: SplitGroup, startsWithInvite: Boolea
         floatingActionButton = {
             // A closed group is done; reopening it is one tap in the row above.
             if (!group.isClosed && group.members.isNotEmpty()) {
+                // TalkBack reads the icon's label; Material leaves the text out.
                 ExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.expense)) }, icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text(stringResource(R.string.expense)) }, icon = { Icon(Icons.Filled.Add, stringResource(R.string.expense)) },
                     onClick = { navigate(ExpenseRoute(id)) },
                 )
             }
@@ -208,7 +210,10 @@ fun GroupDetailScreen(app: AppState, group: SplitGroup, startsWithInvite: Boolea
 private fun ChatButton(unread: Int, onClick: () -> Unit) {
     val label = stringResource(R.string.chat) + if (unread > 0) ", " + trCount(R.plurals.new_messages, unread) else ""
     IconButton(onClick = onClick) {
-        BadgedBox(badge = { if (unread > 0) Badge(Modifier.clearAndSetSemantics { }) { Text(if (unread > 99) "99+" else "$unread") } }) {
+        BadgedBox(badge = { if (unread > 0) Badge(Modifier.clearAndSetSemantics { }) {
+                // The badge has a fixed height, so its number doesn't grow with the system font size.
+                Text(if (unread > 99) "99+" else "$unread", fontSize = with(LocalDensity.current) { 11.dp.toSp() })
+            } }) {
             Icon(Icons.AutoMirrored.Outlined.Chat, label)
         }
     }

@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,8 +157,13 @@ private fun Messages(app: AppState, model: ChatViewModel, group: SplitGroup, onO
     val newest = entries.firstOrNull()
     val isMine = (newest as? ChatTimeline.Entry.Bubble)?.isMine == true
 
-    // Stay at the bottom for new messages, unless someone is reading further up.
-    LaunchedEffect(newest?.key) { if (isMine || list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
+    // Stay at the bottom for new messages, unless someone is reading further up. Asked for before the
+    // list is laid out, because it would hold on to the message that was at the bottom until now.
+    val lastSeen = remember { arrayOfNulls<String>(1) }
+    SideEffect {
+        if (newest?.key != lastSeen[0] && (isMine || list.firstVisibleItemIndex <= 1)) list.requestScrollToItem(0)
+        lastSeen[0] = newest?.key
+    }
 
     Box(modifier.fillMaxSize().dismissKeyboardOnTap(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(

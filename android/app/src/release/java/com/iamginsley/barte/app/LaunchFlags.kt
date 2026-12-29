@@ -1,5 +1,6 @@
 package com.iamginsley.barte.app
 
+import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 
@@ -7,5 +8,5 @@ import kotlinx.coroutines.CoroutineScope
 @Suppress("UNUSED_PARAMETER")
 object LaunchFlags {
     fun demo(intent: Intent?, scope: CoroutineScope): AppState? = null
-    fun start(intent: Intent?): DebugStart? = null
+    fun start(intent: Intent?, context: Context, scope: CoroutineScope): DebugStart? = null
 }

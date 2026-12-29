@@ -48,7 +48,6 @@
     <string name="reply">Reply</string>
     <string name="expanded">Expanded</string>
     <string name="split_between">Split between</string>
-    <string name="split">Split</string>
     <string name="change_split">Split: %1$s → %2$s</string>
     <string name="expense">Expense</string>
     <string name="delete_expense">Delete Expense</string>
@@ -140,7 +139,6 @@
     <string name="try_again">Try Again</string>
     <string name="create">Create</string>
     <string name="send_feedback">Send Feedback</string>
-    <string name="done">Done</string>
     <string name="people_help_new">Friends don\'t need the app. Invite them later with a link, and everyone adds their own expenses.</string>
     <string name="invite_friends">Invite Friends</string>
     <string name="change_for">For: %1$s → %2$s</string>
@@ -162,7 +160,6 @@
     <string name="today">Today</string>
     <string name="error_nothing_owed">Nothing is open here anymore. Maybe someone already paid?</string>
     <string name="chat_intro">Sort out what\'s open in “%1$s” here. New, changed and deleted expenses show up in between automatically.</string>
-    <string name="add">Add</string>
     <string name="iban">IBAN</string>
     <string name="copy_iban">Copy IBAN</string>
     <string name="me">Me</string>
@@ -327,7 +324,6 @@
     <string name="push_channel_reminders">Reminders</string>
     <string name="report_subject">Report a message in Barte</string>
     <string name="report_body">Group: %1$s\nMessage ID: %2$s\nText: %3$s\n\nWhat is the problem?</string>
-    <string name="closed_groups_label">Closed groups</string>
     <string name="list_and">%1$s and %2$s</string>
     <string name="list_or">%1$s or %2$s</string>
     <string name="message_actions">Actions for this message</string>

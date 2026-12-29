@@ -5,8 +5,9 @@ Ausgaben mit Freund:innen teilen – einfach und kostenlos. Barte = **Bar** + **
 <img src="docs/icon/Default.png" width="96" alt="App-Icon: eine diagonal geteilte Karte">
 
 - SwiftUI, Swift 6 (strict concurrency), iOS 26+, MVVM mit `@Observable`, Projekt per XcodeGen
-- Backend **Nhost** (Frankfurt): Anmeldung mit Apple (iOS) bzw. Google (später Android), Postgres mit Hasura-Rechten, alle Schreibzugriffe über SQL-Funktionen, Live-Updates über GraphQL-Subscriptions. Kein SDK, die App spricht direkt mit Auth, GraphQL und Functions
-- Einladen per Link oder Code; alle Eingeladenen tragen selbst Ausgaben ein, auf iPhone und später Android
+- **Android** in `android/`: Kotlin, Jetpack Compose, Material 3, mit denselben Funktionen und demselben Backend (siehe [Android](#android))
+- Backend **Nhost** (Frankfurt): Anmeldung mit Apple (iOS) bzw. Google (Android), Postgres mit Hasura-Rechten, alle Schreibzugriffe über SQL-Funktionen, Live-Updates über GraphQL-Subscriptions. Kein SDK, die App spricht direkt mit Auth, GraphQL und Functions
+- Einladen per Link oder Code; alle Eingeladenen tragen selbst Ausgaben ein, auf iPhone und Android
 
 ## Funktionen
 
@@ -57,7 +58,7 @@ Projekt `Barte` (Subdomain `uenqaayyhyrekjhojdwn`, Region **Frankfurt, eu-centra
    Für einen eigenen APNs-Key zusätzlich `APNS_KEY_ID` und `APNS_PRIVATE_KEY` als Umgebungsvariablen eintragen; sonst wird der Apple-Key genutzt. Debug-Builds registrieren sich für die Sandbox, TestFlight und App Store für Production.
 2. **GitHub verbinden:** *Deployments → Settings → Connect to GitHub*, Repo `iamginsley/barte`, Base Directory `/`, Branch `main`. Jeder Merge nach `main` spielt Konfiguration, Migrationen, Metadaten und Functions ein.
 3. **Prüfen** nach dem ersten Deployment: `NHOST_ADMIN_SECRET=… node scripts/test-nhost-api.mjs` legt drei Test-Personen an, prüft Rechte, Fehlermeldungen und Datenformat gegen das echte Projekt und räumt danach auf.
-4. **Google (für Android, später):** in `nhost.toml` unter `auth.method.oauth.google` aktivieren. Das Datenmodell ist dafür schon fertig, die iOS-App bietet nur Apple an.
+4. **Google und Firebase (für Android):** siehe [Android einrichten](#android-einrichten). Bis dahin bleiben beide ausgeschaltet; die iOS-App bietet nur Apple an.
 
 Einladungslinks zeigen auf `docs/join/` (GitHub Pages). Die Seite zeigt den Code und öffnet die App über `barte://join/<code>`.
 
@@ -85,6 +86,64 @@ Launch-Argumente für Screenshots und Tests, ohne Server, mit Beispieldaten im S
 | `-BarteSheet settle\|expense\|group\|about\|invite\|join` | zusätzlich ein Sheet öffnen (`join` zeigt eine Beispiel-Einladung) |
 | `-AppleLanguages (en) -AppleLocale en_US` | auf Englisch, mit englischen Beispieldaten |
 
+## Android
+
+Kotlin, Jetpack Compose und Material 3, ab Android 9 (API 28), Anwendungs-ID `com.iamginsley.barte`. Dieselben Gruppen wie auf dem iPhone: gleiche SQL-Funktionen, gleiche Links (`barte://…`), gleiche Rechenregeln. Die farbigen Karten sind auf beiden gleich, alles andere folgt Android: Farben aus dem Hintergrundbild (Material You), schwebende Knöpfe, Zurück-Geste. Kein SDK für das Backend, nur OkHttp.
+
+```sh
+cd android
+cp local.example.properties local.properties   # sdk.dir eintragen; GOOGLE_WEB_CLIENT_ID, sobald es sie gibt
+./gradlew installDebug                         # braucht JDK 17+, z. B. das aus Android Studio
+./gradlew testDebugUnitTest                    # Rechnen, Verlauf, Nhost-Client, Formulare
+./scripts/ledger-vectors.sh                    # nach Änderungen an Ledger.swift: Vergleichsdaten neu erzeugen
+```
+
+`LedgerVectorsTest` vergleicht Anteile, Salden und Überweisungen von 200 Zufallsgruppen mit den Ergebnissen des Swift-Codes. Beide Apps müssen auf den Cent gleich rechnen, weil jedes Gerät selbst rechnet.
+
+### Android einrichten
+
+Ohne diese Schritte läuft nur der Demo-Modus: Die Anmeldung meldet „noch nicht eingerichtet“, Mitteilungen sind aus.
+
+1. **Google-Anmeldung:** in der Google Cloud Console den Zustimmungsbildschirm einrichten und zwei OAuth-Client-IDs anlegen:
+   - *Webanwendung*: Die Client-ID kommt als `GOOGLE_WEB_CLIENT_ID` in `android/local.properties`, das Client-Secret als `GOOGLE_CLIENT_SECRET` in die Nhost-Secrets. Danach die vorbereiteten Zeilen bei `auth.method.oauth.google` in `nhost/nhost.toml` einsetzen
+   - *Android*: Paketname `com.iamginsley.barte` und der SHA-1-Fingerabdruck des Signaturschlüssels (Debug: `./gradlew signingReport`; für den Play Store zusätzlich der Fingerabdruck der Play-App-Signatur)
+2. **Mitteilungen:** ein Firebase-Projekt mit der Android-App `com.iamginsley.barte` anlegen, `google-services.json` nach `android/app/` legen (git-ignoriert). Aus dem Schlüssel des Dienstkontos (*Projekteinstellungen → Dienstkonten*) die Nhost-Secrets `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` und `FCM_PRIVATE_KEY` anlegen und den vorbereiteten Block oben in `nhost/nhost.toml` einkommentieren
+3. **Play Store:** einen Upload-Schlüssel erzeugen und `android/keystore.properties` anlegen (git-ignoriert): `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Dann baut `./gradlew bundleRelease` das signierte Paket
+
+**Reihenfolge:** erst die Secrets anlegen, dann `nhost.toml` ändern. Ein Secret, das dort steht, aber fehlt, lässt das ganze Deployment scheitern, auch für das iPhone.
+
+### Demo-Modus (nur Debug)
+
+`adb shell am start -n com.iamginsley.barte/.app.MainActivity --ez demo true`, dazu:
+
+| Schalter | Wirkung |
+| --- | --- |
+| `--ez empty true`, `--ez signedOut true` | ohne Gruppen starten, Anmeldebildschirm zeigen |
+| `--ei group <n>` | n-te Karte öffnen (0 = oberste) |
+| `--es screen settle\|expense\|edit\|invite\|history\|chat\|group` | mit `group`: zusätzlich diesen Bildschirm öffnen |
+| `--es screen group\|about\|payment\|join\|code` | ohne `group`: neue Gruppe, Über Barte, Zahlungsdaten, Beispiel-Einladung, Code eingeben |
+| `--ez push true`, `--ez widget true` | Beispiel-Mitteilungen zeigen, Widget mit Beispieldaten anbieten |
+
+### Aufbau
+
+```
+android/app/src/
+  main/java/com/iamginsley/barte/
+    app/                AppState (wie AppModel), Navigation, MainActivity, BarteApplication
+    core/model/         Ledger, Money, Dates, SplitGroup, GroupEvent, Chat, Links, PaymentDetails
+    core/repository/    GroupRepository mit der Nhost-Umsetzung und den Datenformaten
+    core/service/       NhostSession, NhostApi, Http, AccountService (Google), PushTokens, Notifications, WidgetSync
+    design/             Theme, GroupCard (Signature), BarteLogo, Avatar, gemeinsame Bausteine
+    feature/<Name>/     ein Ordner pro Funktion mit Screen und ViewModel
+    widget/             Widget „Saldo“ (Glance)
+  main/res/values/      Texte auf Deutsch (Standard), values-en/ auf Englisch
+  debug/                Demo-Daten und Startschalter, nicht im Release
+  test/                 Unit-Tests
+```
+
+- **Konto löschen** ruft direkt `delete_my_account` auf; bei Google gibt es nichts zu widerrufen
+- **Mitteilungen:** Android-Geräte melden sich mit `register_android_device` an (`device_tokens.platform = 'android'`). `functions/_lib/push.ts` schickt an iPhones über APNs und an Android über FCM. Es sind reine Datennachrichten: Die App baut die Mitteilung selbst, mit eigenen Kanälen, Antwortfeld im Chat und ohne Ton für den Chat, der gerade offen ist
+
 ## Projektstruktur
 
 ```
@@ -100,6 +159,7 @@ Barte/
   Resources/      Assets (Farb-Tokens), AppIcon.icon, PrivacyInfo
 BarteWidgets/     Widget „Saldo“ (klein, mittel, Sperrbildschirm), liest den Snapshot aus der App Group
 Shared/           Widget-Snapshot und barte://-Links, in App und Widget
+android/          Android-App (Kotlin, Jetpack Compose), siehe oben
 BarteTests/       Swift-Testing-Suites für Geld, Aufteilung, Salden, Vereinfachen, Einladungen, Tage
 nhost/            Konfiguration, Migrationen, Hasura-Metadaten, SQL-Tests
 functions/        Nhost Functions apple-revoke, events/group-event, events/chat-message und events/reminder mit Tests

@@ -134,6 +134,7 @@ class ReplyReceiver : BroadcastReceiver() {
 class PushService : FirebaseMessagingService() {
     private val app get() = applicationContext as BarteApplication
 
+    @Deprecated("See PushTokens.token")
     override fun onNewToken(token: String) = app.state().registerForPush()
 
     override fun onMessageReceived(message: RemoteMessage) {
