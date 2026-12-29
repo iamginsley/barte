@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barte: Ausgaben mit Freund:innen teilen</title>
+  <meta name="description" content="Urlaub, WG oder Pizza-Abend: Barte rechnet aus, wie ihr mit den wenigsten Überweisungen quitt seid. Bald für iPhone.">
+  <meta property="og:title" content="Barte">
+  <meta property="og:description" content="Bar oder Karte? Einfach teilen. Bald für iPhone.">
+  <meta property="og:image" content="https://iamginsley.github.io/barte/assets/og.png">
+  <meta property="og:url" content="https://iamginsley.github.io/barte/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#4338c0">
+  <link rel="icon" href="assets/icon-128.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="top"><a class="brand" href="./"><img src="assets/icon-128.png" width="128" height="128" alt=""> Barte</a></div>
+      <div class="stage">
+        <div class="hello">
+          <h1 data-en="Bar oder Karte? Split it easily.">Bar oder Karte? Einfach teilen.</h1>
+          <p data-en="Trips, flat shares or pizza nights: add who paid for what. Barte works out the fewest transfers to get everyone square.">Urlaub, WG oder Pizza-Abend: Trag ein, wer was bezahlt hat. Barte rechnet aus, wie ihr mit den wenigsten Überweisungen quitt seid.</p>
+          <!-- When Barte is in the App Store, turn this into the link: https://apps.apple.com/app/id6831268880 -->
+          <p class="soon" data-en="Coming soon to the App Store">Bald im App Store</p>
+          <p class="note" data-en="Free, for iPhone with iOS 26 or later">Kostenlos, für iPhone ab iOS 26</p>
+        </div>
+        <div class="phones">
+          <img src="assets/groups-de.webp" data-en-src="assets/groups-en.webp" width="640" height="1392" alt="Barte: drei Gruppen als farbige Karten, jede mit deinem Saldo" data-en-alt="Barte: three groups as colorful cards, each with your balance">
+          <img src="assets/group-de.webp" data-en-src="assets/group-en.webp" width="640" height="1392" alt="Barte: Skiurlaub mit Gesamtsumme und einzelnen Ausgaben" data-en-alt="Barte: ski trip with total and single expenses">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="settle wrap">
+      <div>
+        <h2 data-en="Ten paybacks. Or just four.">Zehn Rückzahlungen. Oder nur vier.</h2>
+        <p class="lead" data-en="Five friends, one ski trip, and everyone owes everyone something. Barte nets it all out until only the necessary transfers are left.">Fünf Leute, ein Skiurlaub, und jeder schuldet jedem etwas. Barte verrechnet alles, bis nur die nötigen Überweisungen übrig sind.</p>
+        <p class="lead" data-en="You pay back with a PayPal link that has the amount filled in, or with a copied IBAN.">Zurückgezahlt wird per PayPal-Link mit eingetragenem Betrag oder mit kopierter IBAN.</p>
+      </div>
+      <div class="net" id="net">
+        <svg viewBox="0 0 400 360" aria-hidden="true">
+          <g id="lines"></g>
+          <g class="keep" id="keep"></g>
+          <g id="people"></g>
+        </svg>
+        <p class="count" id="count" role="status" data-en="10 paybacks">10 Rückzahlungen</p>
+        <button type="button" id="netting" data-en="Net it out">Verrechnen</button>
+      </div>
+    </section>
+
+    <section class="together wrap">
+      <div class="phone"><img src="assets/chat-de.webp" data-en-src="assets/chat-en.webp" width="640" height="1392" loading="lazy" alt="Barte: Gruppen-Chat, in dem auch neue Ausgaben auftauchen" data-en-alt="Barte: group chat where new expenses show up too"></div>
+      <div>
+        <h2 data-en="Everyone adds their own.">Alle tragen selbst ein.</h2>
+        <ul>
+          <li><h3 data-en="Invite with a link or code">Einladen per Link oder Code</h3><p data-en="Whoever joins sees the same expenses right away and adds their own.">Wer beitritt, sieht sofort dieselben Ausgaben und trägt eigene ein.</p></li>
+          <li><h3 data-en="Works without the app too">Geht auch ohne App</h3><p data-en="Friends without Barte are simply a name in the group.">Wer Barte nicht hat, ist einfach als Name in der Gruppe dabei.</p></li>
+          <li><h3 data-en="One chat per group">Ein Chat pro Gruppe</h3><p data-en="Every change to an expense shows up there. So nobody has to ask who changed the receipt.">Dort steht auch jede Änderung an den Ausgaben. So muss niemand fragen, wer den Bon korrigiert hat.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <h2 data-en="Split the way it was.">Geteilt, wie es war.</h2>
+      <div class="cards">
+        <div class="blue"><h3 data-en="Equally">Gleichmäßig</h3><p data-en="For everyone, or only for those who had pizza.">Auf alle, oder nur auf die, die Pizza hatten.</p></div>
+        <div class="violet"><h3 data-en="By shares">Nach Anteilen</h3><p data-en="The couple in the double room counts twice.">Das Paar im Doppelzimmer zählt doppelt.</p></div>
+        <div class="red"><h3 data-en="Fixed amounts">Mit festen Beträgen</h3><p data-en="When everyone knows exactly what they had.">Wenn alle genau wissen, was sie hatten.</p></div>
+      </div>
+    </section>
+
+    <section class="questions wrap">
+      <h2 data-en="Good to know">Gut zu wissen</h2>
+      <details><summary data-en="When will Barte be out?">Wann kommt Barte?</summary><p data-en="Soon. There is no fixed date yet. You will find the link to the App Store here.">Bald, ein festes Datum gibt es noch nicht. Den Link zum App Store findest du dann hier.</p></details>
+      <details><summary data-en="What does it cost?">Was kostet es?</summary><p data-en="Nothing. There are no ads and no in-app purchases.">Nichts. Es gibt keine Werbung und keine In-App-Käufe.</p></details>
+      <details><summary data-en="Do I need an account?">Brauche ich ein Konto?</summary><p data-en="You sign in with Apple, so there is no new password. You can delete your account in the app at any time.">Du meldest dich mit Apple an, ein neues Passwort brauchst du nicht. Dein Konto kannst du jederzeit in der App löschen.</p></details>
+      <details><summary data-en="Where is my data?">Wo liegen meine Daten?</summary><p data-en="On a server in Frankfurt, so that everyone in the group sees the same expenses. There is no tracking.">Auf einem Server in Frankfurt, damit alle in der Gruppe dieselben Ausgaben sehen. Tracking gibt es nicht.</p></details>
+      <details><summary data-en="What about other currencies?">Was ist mit anderen Währungen?</summary><p data-en="Every group has its own currency. The trip to London runs in pounds, the flat share in euros.">Jede Gruppe hat ihre eigene Währung. Der Ausflug nach London läuft in Pfund, die WG in Euro.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Dominik Gintsberger</span>
+      <nav aria-label="Rechtliches" data-en-label="Legal">
+        <a href="?lang=en" id="language" lang="en">English</a>
+        <a href="datenschutz" data-en="Privacy" data-en-href="privacy">Datenschutz</a>
+        <a href="https://iamginsley.github.io/impressum.html" data-en="Legal notice">Impressum</a>
+        <a href="mailto:dominik.gintsberger@outlook.de" data-en="Contact">Kontakt</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="assets/site.js"></script>
+</body>
+</html>
