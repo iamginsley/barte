@@ -100,7 +100,40 @@ struct GroupEventTests {
         shares.splitKind = "shares"
         shares.splitValues = [2, 1]
         let text = event(.expenseChanged, old: snapshot(), new: shares).text(in: group, userID: me)
-        #expect(text.details == ["Aufteilung: gleichmäßig → nach Anteilen"])
+        #expect(text.details == ["Aufteilung: gleichmäßig → nach Anteilen", "Ben: 2×", "Anna: 1×"])
+        #expect(event(.expenseChanged, old: shares, new: snapshot()).text(in: group, userID: me).details == ["Aufteilung: nach Anteilen → gleichmäßig"])
+    }
+
+    /// Nobody can quietly move money from one person to another within the same kind of split.
+    @Test func changedValuesNameThePerson() {
+        func split(_ kind: String, _ values: [Int], for ids: [UUID]? = nil) -> GroupEvent.Snapshot {
+            var s = snapshot(for: ids)
+            s.splitKind = kind
+            s.splitValues = values
+            return s
+        }
+        func details(_ old: GroupEvent.Snapshot, _ new: GroupEvent.Snapshot) -> [String] {
+            plain(event(.expenseChanged, old: old, new: new).text(in: group, userID: me).details)
+        }
+        #expect(details(split("exact", [2100, 2100]), split("exact", [1000, 3200])) == ["Ben: 21,00 € → 10,00 €", "Anna: 21,00 € → 32,00 €"])
+        #expect(details(split("shares", [1, 1]), split("shares", [1, 3])) == ["Anna: 1× → 3×"])
+        // Values belong to people, not to positions.
+        #expect(details(split("shares", [2, 1]), split("shares", [1, 2], for: [anna.id, benMember.id])).isEmpty)
+        #expect(details(split("exact", [2100, 2100]), split("exact", [4200], for: [anna.id])) == ["Für: Ben, Anna → Anna", "Anna: 21,00 € → 42,00 €", "Ben: 21,00 € → –"])
+    }
+
+    @Test func expensesNameWhoAddedAndLastChangedThem() {
+        func at(_ day: Int, _ kind: GroupEvent.Kind, by actor: UUID, name: String) -> GroupEvent {
+            GroupEvent(id: UUID(), kind: kind, actorID: actor, actorName: name, subjectID: nil, old: nil, new: nil,
+                       createdAt: Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 19, minute: 5))!)
+        }
+        let history = [at(24, .expenseChanged, by: ben, name: "Ben"), at(23, .expenseChanged, by: me, name: "Dominik"), at(22, .expenseAdded, by: me, name: "Dominik")]
+        let lines = GroupEvent.authorship(of: history, userID: me)
+        #expect(lines.count == 2)
+        #expect(lines[0].hasPrefix("Von dir eingetragen · 22. Dez") && lines[0].contains("19:05"))
+        #expect(lines[1].hasPrefix("Zuletzt geändert von Ben · 24. Dez") && lines[1].contains("2026"))
+        #expect(GroupEvent.authorship(of: [history[2]], userID: ben).first?.hasPrefix("Eingetragen von Dominik · ") == true)
+        #expect(GroupEvent.authorship(of: [], userID: me).isEmpty)
     }
 
     @Test func settlementsGroupsAndMembers() {

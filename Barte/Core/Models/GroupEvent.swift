@@ -116,9 +116,11 @@ extension GroupEvent {
             if old.payerID != new.payerID { details.append(String(localized: "Bezahlt von: \(name(old.payerID)) → \(name(new.payerID))")) }
             if Set(old.participantIDs ?? []) != Set(new.participantIDs ?? []) {
                 details.append(String(localized: "Für: \(names(old.participantIDs)) → \(names(new.participantIDs))"))
-            } else if old.splitKind != new.splitKind || old.splitValues != new.splitValues {
+            }
+            if old.splitKind != new.splitKind {
                 details.append(String(localized: "Aufteilung: \(splitName(old.splitKind)) → \(splitName(new.splitKind))"))
             }
+            details += valueChanges(from: old, to: new, name: name, money: money)
             if old.spentOn != new.spentOn { details.append(String(localized: "Datum: \(day(old.spentOn)) → \(day(new.spentOn))")) }
             let title = quoted(new.title)
             return Wording(headline: mine ? String(localized: "Du hast \(title) geändert") : String(localized: "\(actor) hat \(title) geändert"),
@@ -165,6 +167,45 @@ extension GroupEvent {
             return Wording(headline: mine ? String(localized: "Du hast etwas geändert") : String(localized: "\(actor) hat etwas geändert"),
                            details: [])
         }
+    }
+
+    /// Whose share or fixed amount changed: "Ben: 10,00 € → 25,00 €" or "Ben: 1× → 2×". After a switch
+    /// to another kind of split, everyone's new value. Equal splits have none.
+    private func valueChanges(from old: Snapshot, to new: Snapshot, name: (UUID?) -> String, money: (Int?) -> String) -> [String] {
+        guard let kind = new.splitKind, kind != "equal" else { return [] }
+        func values(_ s: Snapshot) -> [UUID: Int] {
+            Dictionary(zip(s.participantIDs ?? [], s.splitValues ?? []), uniquingKeysWith: { first, _ in first })
+        }
+        func format(_ value: Int?) -> String {
+            guard let value else { return "–" }
+            return kind == "exact" ? money(value) : "\(value)×"
+        }
+        let before = old.splitKind == kind ? values(old) : [:], after = values(new)
+        let ids = (new.participantIDs ?? []) + (old.splitKind == kind ? (old.participantIDs ?? []).filter { after[$0] == nil } : [])
+        return ids.filter { before[$0] != after[$0] }.map { id in
+            old.splitKind == kind ? "\(name(id)): \(format(before[id])) → \(format(after[id]))" : "\(name(id)): \(format(after[id]))"
+        }
+    }
+
+    /// Who added an expense and who changed it last, with date and time, for the expense itself.
+    /// `events` is its history, newest first.
+    static func authorship(of events: [GroupEvent], userID: UUID?) -> [String] {
+        func line(_ event: GroupEvent, mine: (String) -> String, other: (String, String) -> String) -> String {
+            let time = event.createdAt.formatted(.dateTime.day().month(.abbreviated).year().hour().minute())
+            if event.actorID != nil, event.actorID == userID { return mine(time) }
+            return other(event.actorName ?? String(localized: "Jemand", comment: "History: unknown person who made a change"), time)
+        }
+        var lines: [String] = []
+        // The oldest entry: restoring a deleted expense adds it a second time.
+        if let added = events.last(where: { $0.kind == .expenseAdded || $0.kind == .settlementAdded }) {
+            lines.append(line(added, mine: { String(localized: "Von dir eingetragen · \($0)", comment: "Expense: when I added it") },
+                              other: { String(localized: "Eingetragen von \($0) · \($1)", comment: "Expense: who added it and when") }))
+        }
+        if let changed = events.first(where: { $0.kind == .expenseChanged }) {
+            lines.append(line(changed, mine: { String(localized: "Zuletzt von dir geändert · \($0)", comment: "Expense: when I last edited it") },
+                              other: { String(localized: "Zuletzt geändert von \($0) · \($1)", comment: "Expense: who last edited it and when") }))
+        }
+        return lines
     }
 
     private func splitName(_ kind: String?) -> String {

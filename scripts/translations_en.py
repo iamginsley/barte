@@ -136,6 +136,8 @@ EN = {
     "Passt genau.": "Adds up exactly.", "Noch %@ zu verteilen.": "%@ left to split.", "%@ zu viel verteilt.": "%@ too much split.",
     "Ausgabe löschen": "Delete Expense", "Ausgabe löschen?": "Delete Expense?", "Ausgleich löschen?": "Delete Settlement?",
     "%@ → %@, %@. Die Salden werden neu berechnet.": "%1$@ → %2$@, %3$@. Balances will be recalculated.",
+    "Eingetragen von %@ · %@": "Added by %1$@ · %2$@", "Von dir eingetragen · %@": "Added by you · %@",
+    "Zuletzt geändert von %@ · %@": "Last edited by %1$@ · %2$@", "Zuletzt von dir geändert · %@": "Last edited by you · %@",
     "Verlauf · bearbeitet": "History · edited", "Im Chat ansprechen": "Bring Up in Chat",
     "Jede Änderung bleibt für alle in der Gruppe sichtbar.": "Every change stays visible to everyone in the group.",
 

@@ -115,12 +115,17 @@ export function eventFor(
     }
     case "expense_changed": {
       const [old, next] = [row.old!, row.new!];
-      const change = old.amount_cents !== next.amount_cents
-        ? { type: "amount" as const, from: old.amount_cents, to: next.amount_cents }
-        : old.payer_id !== next.payer_id
-        ? { type: "payer" as const, from: person(old.payer_id), to: person(next.payer_id) }
-        : { type: "split" as const };
-      return { kind: "expense_changed", ...common, title: next.title, change };
+      const split = (s: Snapshot) => JSON.stringify([[...s.participant_ids].sort(), s.split_kind, s.split_values]);
+      return {
+        kind: "expense_changed",
+        ...common,
+        title: next.title,
+        changes: [
+          ...(old.amount_cents !== next.amount_cents ? [{ type: "amount" as const, from: old.amount_cents, to: next.amount_cents }] : []),
+          ...(old.payer_id !== next.payer_id ? [{ type: "payer" as const, from: person(old.payer_id), to: person(next.payer_id) }] : []),
+          ...(split(old) !== split(next) ? [{ type: "split" as const }] : []),
+        ],
+      };
     }
     case "expense_deleted":
       return { kind: "expense_deleted", ...common, title: row.old!.title, amountCents: row.old!.amount_cents };

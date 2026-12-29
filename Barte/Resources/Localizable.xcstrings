@@ -1826,6 +1826,23 @@
         }
       }
     },
+    "Eingetragen von %@ · %@" : {
+      "comment" : "Expense: who added it and when",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Eingetragen von %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added by %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Einladen" : {
       "localizations" : {
         "en" : {
@@ -3221,6 +3238,17 @@
         }
       }
     },
+    "Von dir eingetragen · %@" : {
+      "comment" : "Expense: when I added it",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added by you · %@"
+          }
+        }
+      }
+    },
     "Wer Barte nutzt, heißt überall wie im eigenen Konto. Personen, die in Ausgaben vorkommen oder Barte nutzen, lassen sich nicht entfernen." : {
       "localizations" : {
         "en" : {
@@ -3420,6 +3448,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collapsed"
+          }
+        }
+      }
+    },
+    "Zuletzt geändert von %@ · %@" : {
+      "comment" : "Expense: who last edited it and when",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zuletzt geändert von %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last edited by %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Zuletzt von dir geändert · %@" : {
+      "comment" : "Expense: when I last edited it",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last edited by you · %@"
           }
         }
       }
