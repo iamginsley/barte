@@ -1,8 +1,8 @@
 // Turns a new chat message (public.chat_messages) into push notifications for everyone else in
 // the group who uses the app and hasn't muted the chat. Hasura calls this for every new row.
-import { type ApnsConfig, type Device, send } from "./apns";
 import { type Message, words } from "./messages";
 import type { Result } from "./notify";
+import { type Device, type PushConfig, type Send, send } from "./push";
 import type { GraphQL } from "./server";
 
 export interface ChatMessageRow {
@@ -54,8 +54,8 @@ interface GroupData {
 export async function notifyChat(
   gql: GraphQL,
   row: ChatMessageRow,
-  config: ApnsConfig | undefined,
-  sendImpl: typeof send = send,
+  config: PushConfig | undefined,
+  sendImpl: Send = send,
 ): Promise<Result> {
   if (!row.body) return { status: 200, body: { sent: 0, skipped: "deleted" } };
   const { groups_by_pk: group } = await gql<{ groups_by_pk: GroupData | null }>(
@@ -80,7 +80,7 @@ export async function notifyChat(
 
   const author = group.members.find((m) => m.id === row.member_id)?.name ?? null;
   const { device_tokens: devices } = await gql<{ device_tokens: (Device & { language: string | null })[] }>(
-    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token environment language } }`,
+    `query Devices($users: [uuid!]!) { device_tokens(where: { user_id: { _in: $users } }) { token platform environment language } }`,
     { users },
   );
 

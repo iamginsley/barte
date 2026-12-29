@@ -20,6 +20,20 @@ value = '{{ secrets.APPLE_PRIVATE_KEY }}'
 name = 'APNS_TOPIC'
 value = 'com.iamginsley.barte'
 
+# Pushes to Android phones (functions/_lib/fcm.ts). Uncomment once the three secrets exist; a secret
+# that is named here but missing makes the whole deployment fail.
+# [[global.environment]]
+# name = 'FCM_PROJECT_ID'
+# value = '{{ secrets.FCM_PROJECT_ID }}'
+#
+# [[global.environment]]
+# name = 'FCM_CLIENT_EMAIL'
+# value = '{{ secrets.FCM_CLIENT_EMAIL }}'
+#
+# [[global.environment]]
+# name = 'FCM_PRIVATE_KEY'
+# value = '{{ secrets.FCM_PRIVATE_KEY }}'
+
 [hasura]
 version = 'v2.48.10-ce'
 adminSecret = '{{ secrets.HASURA_GRAPHQL_ADMIN_SECRET }}'
@@ -144,6 +158,13 @@ enabled = false
 [auth.method.oauth.gitlab]
 enabled = false
 
+# Sign in with Google on Android: the app sends Google's ID token to /signin/idtoken. To switch it
+# on, first add the secret GOOGLE_CLIENT_SECRET, then replace "enabled = false" with these lines.
+# A secret that is named here but missing makes the whole deployment fail.
+#   enabled = true
+#   clientId = '<web client id>.apps.googleusercontent.com'
+#   clientSecret = '{{ secrets.GOOGLE_CLIENT_SECRET }}'
+#   audience = '<web client id>.apps.googleusercontent.com'
 [auth.method.oauth.google]
 enabled = false
 

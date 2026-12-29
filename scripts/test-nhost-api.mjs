@@ -173,6 +173,11 @@ try {
   await call(a, "register_device", { p_token: "ab".repeat(32), p_environment: "sandbox", p_language: "en-GB" });
   const language = (await sql(`select language from public.device_tokens where token = '${"ab".repeat(32)}'`)).result[1][0];
   check(language === "en-GB", "register_device stores the device language");
+  const fcmToken = `API-Test:${"aB".repeat(32)}`;
+  await call(a, "register_android_device", { p_token: fcmToken, p_language: "en-GB" });
+  const platform = (await sql(`select platform from public.device_tokens where token = '${fcmToken}'`)).result[1][0];
+  check(platform === "android", "register_android_device stores an Android phone");
+  await call(a, "unregister_android_device", { p_token: fcmToken });
   const deleted = await gql(c, `mutation { delete_my_account { id } }`);
   check(!deleted.errors, "delete_my_account works without arguments");
   const remaining = (await sql(`select count(*) from auth.users where id = '${c}'`)).result[1][0];

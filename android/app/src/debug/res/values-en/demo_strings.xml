@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample content for demo mode, debug builds only. -->
+<resources>
+    <string name="demo_holder">%1$s Example</string>
+    <string name="demo_dinner">Dinner Alpenrose</string>
+    <string name="demo_chalet">Chalet</string>
+    <string name="demo_msg_power">The electricity bill is here, I\'ll add it now.</string>
+    <string name="demo_groceries">Groceries Spar</string>
+    <string name="demo_fish_and_chips">Fish &amp; Chips</string>
+    <string name="demo_msg_receipt">Fixed the Spar receipt, it had a €10 bottle deposit I got back.</string>
+    <string name="demo_hotel">Hotel Shoreditch</string>
+    <string name="demo_hut">Hut Party</string>
+    <string name="demo_me">Me</string>
+    <string name="demo_msg_me">Me, about €50</string>
+    <string name="demo_internet">Internet</string>
+    <string name="demo_msg_thanks">Great, thanks!</string>
+    <string name="demo_pizza">Pizza</string>
+    <string name="demo_pizza_nights">Pizza Nights</string>
+    <string name="demo_pizzeria">Pizzeria Da Mario</string>
+    <string name="demo_cleaning">Cleaning Supplies dm</string>
+    <string name="demo_road_trip">Road Trip Croatia</string>
+    <string name="demo_ski_passes">Ski Passes</string>
+    <string name="demo_msg_passes">Ski passes are paid, I added them for everyone 🎿</string>
+    <string name="demo_ski_school">Ski School Kids</string>
+    <string name="demo_ski_trip">Ski Trip Saalbach</string>
+    <string name="demo_power">Electricity October</string>
+    <string name="demo_fuel">Gas</string>
+    <string name="demo_taxi">Taxi to the Lift</string>
+    <string name="demo_tube">Tube</string>
+    <string name="demo_flat">Flat Leopoldstraße</string>
+    <string name="demo_msg_cash">Who still has cash for the hut?</string>
+</resources>

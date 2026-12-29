@@ -1,7 +1,7 @@
 // Called by Hasura for every new row in public.reminders (event trigger in nhost/metadata), never
 // by the app. Same webhook secret as group-event.
 import type { Request, Response } from "express";
-import { apnsConfig } from "../_lib/notify";
+import { pushConfig } from "../_lib/push";
 import { notifyReminder, type ReminderRow } from "../_lib/remind";
 import { graphql } from "../_lib/server";
 import { fromHasura } from "./group-event";
@@ -14,7 +14,7 @@ export default async (req: Request, res: Response) => {
   if (!row?.group_id || !row.to_member) return res.status(400).json({ error: "missing_reminder" });
 
   try {
-    const result = await notifyReminder(graphql, row, apnsConfig());
+    const result = await notifyReminder(graphql, row, pushConfig());
     return res.status(result.status).json(result.body);
   } catch (error) {
     console.error("reminder: unexpected error", error);

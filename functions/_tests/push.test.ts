@@ -2,10 +2,11 @@
 import { decodeProtectedHeader, exportJWK, exportPKCS8, generateKeyPair, SignJWT, createLocalJWKSet } from "jose";
 import type { Request } from "express";
 import { expect, test } from "vitest";
-import { type ApnsConfig, type Device, payload, resetTokenCache, send, type Transport } from "../_lib/apns";
+import { type ApnsConfig, payload, resetTokenCache, send, type Transport } from "../_lib/apns";
 import { compose, languageOf, type Message, money } from "../_lib/messages";
 import { apnsConfig, changesMoney, type GroupEventRow, notifyEvent, type Snapshot } from "../_lib/notify";
 import { fromHasura } from "../events/group-event";
+import type { Device, Send } from "../_lib/push";
 import { notifyReminder } from "../_lib/remind";
 import { callerID, type GraphQL } from "../_lib/server";
 
@@ -207,11 +208,11 @@ function recorder(outcome: (device: Device) => "sent" | "gone" = () => "sent") {
   const sendImpl = (async (device: Device, message: Message) => {
     sent.push({ device, message });
     return outcome(device);
-  }) as typeof send;
+  }) as Send;
   return { sent, sendImpl };
 }
 
-const config = { teamId: "T", keyId: "K", privateKey: "unused", topic: "com.iamginsley.barte" };
+const config = { apns: { teamId: "T", keyId: "K", privateKey: "unused", topic: "com.iamginsley.barte" } };
 
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   title: "Pizza", amount_cents: 3000, payer_id: ids.anna, participant_ids: [ids.anna, ids.ben],
